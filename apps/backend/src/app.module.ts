@@ -10,14 +10,6 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { MenuModule } from './modules/menu/menu.module';
-import { AttendanceModule } from './modules/attendance/attendance.module';
-import { DeliveryModule } from './modules/delivery/delivery.module';
-import { RiderModule } from './modules/rider/rider.module';
-import { HrModule } from './modules/hr/hr.module';
-import { AccountingModule } from './modules/accounting/accounting.module';
-import { MarketingModule } from './modules/marketing/marketing.module';
-import { ReportsModule } from './modules/reports/reports.module';
-import { OperationsModule } from './modules/operations/operations.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { IntegrationHubModule } from './integration-hub/integration-hub.module';
 import { PaymentGatewaysModule } from './payment-gateways/payment-gateways.module';
@@ -35,7 +27,6 @@ import { NfcModule } from './modules/nfc/nfc.module';
 import { DownloadsModule } from './modules/downloads/downloads.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { GiftCardsModule } from './modules/gift-cards/gift-cards.module';
-import { InventoryModule } from './modules/inventory/inventory.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { SyncModule } from './sync/sync.module';
 import { UsersModule } from './modules/users/users.module';
@@ -56,7 +47,6 @@ import { McpModule } from './mcp/mcp.module';
 import { SystemModule } from './system/system.module';
 import { VerifactuModule } from './modules/verifactu/verifactu.module';
 import { AiModule } from './ai/ai.module';
-import { AllergensModule } from './modules/allergens/allergens.module';
 
 @Module({
   imports: [
@@ -68,14 +58,6 @@ import { AllergensModule } from './modules/allergens/allergens.module';
     AuthModule,
     MenuModule,
     TablesModule,
-    AttendanceModule,
-    DeliveryModule,
-    RiderModule,
-    HrModule,
-    AccountingModule,
-    MarketingModule,
-    ReportsModule,
-    OperationsModule,
     WebhooksModule,
     IntegrationHubModule,
     PaymentGatewaysModule,
@@ -92,12 +74,10 @@ import { AllergensModule } from './modules/allergens/allergens.module';
     DownloadsModule,
     CustomersModule,
     GiftCardsModule,
-    InventoryModule,
     SettingsModule,
     SyncModule,
     VerifactuModule,
     AiModule,
-    AllergensModule,
     UsersModule,
     PermissionsModule,
     AuditModule,

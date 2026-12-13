@@ -3,7 +3,7 @@
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { type Translate, useI18n } from "@/lib/i18n/context";
 import { useMemo, useState } from "react";
-import { selectClass } from "@/components/inventory/production-entry-dialog";
+import { selectClass } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

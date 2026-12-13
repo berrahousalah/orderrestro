@@ -4,7 +4,7 @@ import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { generateTableNumbers, TABLE_SHAPES, type TableShape } from "@nodedr-restaurant/types";
 import { useState } from "react";
-import { selectClass } from "@/components/inventory/production-entry-dialog";
+import { selectClass } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

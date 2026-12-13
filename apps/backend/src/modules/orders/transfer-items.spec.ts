@@ -207,8 +207,6 @@ function build(started = false, withKot = false) {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
-    {} as never,
   );
   jest.spyOn(svc, 'getOrder').mockResolvedValue({ id: 'tgt' } as never);
   return { svc, sourceItems, targetItems, totalsUpdates, audit, tx };

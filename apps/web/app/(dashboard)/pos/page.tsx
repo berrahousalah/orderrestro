@@ -1,20 +1,19 @@
 "use client";
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
-import { ChevronLeft, MonitorSmartphone, ShoppingCart } from "lucide-react";
+import { ChevronLeft, MonitorSmartphone, Plus, Receipt, ShoppingCart } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { publishDisplay } from "@/lib/customer-display";
 import { BranchNotice } from "@/components/layout/branch-notice";
-import { CartPanel, type DeliveryDetails, type PosOrderType, type TakeawayDetails } from "@/components/pos/cart-panel";
+import { CartPanel, type PosOrderType, type TakeawayDetails } from "@/components/pos/cart-panel";
 import { cartLineKey, cartLineName, type CartLine, type ComboSelection, type DinerAssignment, type Portion, type Weighing } from "@/components/pos/cart-line";
 import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
 import { ModifierPickerDialog } from "@/components/pos/modifier-picker-dialog";
 import { EditBillDialog } from "@/components/orders/edit-bill-dialog";
-import { PosTablePicker } from "@/components/pos/pos-table-picker";
 import { ProductGrid } from "@/components/pos/product-grid";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
@@ -32,12 +31,13 @@ import { useI18n } from "@/lib/i18n/context";
 import {
   useAddOrderItems,
   useCreateOrder,
+  useOpenOrders,
   useOpenOrdersForTable,
   useOrder,
   type CreatedOrder,
   type OpenOrder,
 } from "@/hooks/use-orders";
-import { useFloors, type RestaurantTable } from "@/hooks/use-tables";
+import { useFloors } from "@/hooks/use-tables";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
@@ -57,7 +57,7 @@ export default function PosPage() {
 
 function PosPageInner() {
   const fmt = useStaffFormat();
-  const { branchId, isLoading: branchLoading } = useBranch();
+  const { branchId } = useBranch();
   const menu = useMenuItems(branchId);
   const { data: coursesData } = useCourses(branchId);
   const activeCourses = (coursesData ?? []).filter((c) => c.isActive);
@@ -89,7 +89,7 @@ function PosPageInner() {
     if (preselectedTableId) return;
     try {
       const saved = localStorage.getItem("pos-order-type");
-      if (saved === "DINE_IN" || saved === "DELIVERY" || saved === "TAKEAWAY") {
+      if (saved === "DINE_IN" || saved === "TAKEAWAY") {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from device storage, not derived state
         setOrderType(saved);
       }
@@ -109,7 +109,6 @@ function PosPageInner() {
       return;
     }
   };
-  const [delivery, setDelivery] = useState<DeliveryDetails>({ customerName: "", address: "", pincode: "", phone: "" });
   const [takeaway, setTakeaway] = useState<TakeawayDetails>({ customerName: "", phone: "" });
   const [dineInPhone, setDineInPhone] = useState("");
   // Customer identified by the typed phone number at cart stage; attached
@@ -195,6 +194,8 @@ function PosPageInner() {
 
   const createOrder = useCreateOrder(branchId);
   const addOrderItems = useAddOrderItems(branchId);
+  const allOpenOrdersQuery = useOpenOrders(branchId);
+  const allOpenBills = allOpenOrdersQuery.data ?? [];
   const openBillsQuery = useOpenOrdersForTable(
     branchId,
     orderType === "DINE_IN" ? tableId || null : null,
@@ -545,30 +546,18 @@ function PosPageInner() {
         ...(!cartCustomer &&
         removedCustomerDigits !== null &&
         phoneDigits(
-          orderType === "TAKEAWAY" ? takeaway.phone : orderType === "DINE_IN" ? dineInPhone : delivery.phone,
+          orderType === "TAKEAWAY" ? takeaway.phone : dineInPhone,
         ) === removedCustomerDigits
           ? { skipCustomerResolution: true }
           : {}),
         ...(orderType === "TAKEAWAY" && takeaway.customerName.trim()
           ? { guestName: takeaway.customerName.trim() }
           : {}),
-        ...(orderType === "DELIVERY" && delivery.customerName.trim()
-          ? { guestName: delivery.customerName.trim() }
-          : {}),
         ...(orderType === "TAKEAWAY" && takeaway.phone.trim()
           ? { guestPhone: takeaway.phone.trim() }
           : {}),
         ...(orderType === "DINE_IN" && dineInPhone.trim()
           ? { guestPhone: dineInPhone.trim() }
-          : {}),
-        ...(orderType === "DELIVERY"
-          ? {
-              delivery: {
-                address: delivery.address,
-                pincode: delivery.pincode.trim() || undefined,
-                phone: delivery.phone,
-              },
-            }
           : {}),
         ...(orderType !== "DINE_IN" && scheduledFor
           ? { scheduledFor: new Date(scheduledFor).toISOString() }
@@ -659,27 +648,35 @@ function PosPageInner() {
     setRemovedCustomerDigits(null);
     setCreatedWithCustomer(false);
     setDineInPhone("");
-    setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
     setTakeaway({ customerName: "", phone: "" });
     setScheduledFor("");
   };
 
-  const handleTablePick = (table: RestaurantTable) => setTableId(table.id);
+  const switchToOpenBill = (bill: OpenOrder) => {
+    setAddTargetId(null);
+    setLines([]);
+    setJustSent(false);
+    setCreatedWithCustomer(false);
+    setActiveCustomer(bill.customer ?? null);
+    setActiveOrder(bill);
+    if (bill.type === "DINE_IN" || bill.type === "TAKEAWAY") {
+      setOrderType(bill.type);
+    }
+    if (bill.type === "DINE_IN" && bill.tableId) {
+      setTableIdRaw(bill.tableId);
+    } else {
+      setTableIdRaw("");
+    }
+    setSelectedBillId(bill.id);
+    setCartOpen(true);
+  };
 
-  // Counter-first: new tickets default to Takeaway so the menu shows at once;
-  // the table grid only appears when the cashier picks Dine-in (or arrives
-  // via ?tableId=...).
-  // Click-to-order: for a fresh dine-in ticket, land on a visual table grid
-  // first — the rest of the flow (menu, cart, bill-or-add-more) is
-  // unchanged once a table's picked. Takeaway orders and orders already
-  // mid-flow (tableId set, or viewing/paying an order) skip straight past
-  // it, same as arriving here from the Tables page's own "New order" link
-  // (?tableId=... pre-fills this and never shows the picker).
+  // Menu & Cart are always shown first by default; order type and table
+  // selection happen in the cart/checkout flow without blocking the menu.
   const tableLabel = (() => {
     const t = tables.find((x) => x.id === tableId);
     return t ? (t.name ?? translate("Table {number}", { number: t.number })) : "";
   })();
-  const showTablePicker = orderType === "DINE_IN" && !tableId && !activeOrder;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
@@ -705,18 +702,46 @@ function PosPageInner() {
 
       <BranchNotice />
 
-      {showTablePicker ? (
-        <Card className="flex-1 overflow-hidden p-5">
-          <PosTablePicker
-            floors={floors ?? []}
-            onSelect={handleTablePick}
-            isLoading={floorsQuery.isLoading || branchLoading}
-            error={floorsQuery.isError ? floorsQuery.error : null}
-            onRetry={() => void floorsQuery.refetch()}
-            retrying={floorsQuery.isFetching}
-          />
-        </Card>
-      ) : (
+      {/* Multi-order / Open bills switcher: lets staff start a new bill at any
+          time or switch back and forth between any open/unpaid bills. */}
+      <div className="flex shrink-0 items-center gap-2 overflow-x-auto pb-0.5" role="region" aria-label={translate("Open bills")}>
+        <Button
+          type="button"
+          size="sm"
+          variant={!activeOrder && !addTargetId ? "default" : "outline"}
+          className="h-8 shrink-0 gap-1.5 text-xs"
+          onClick={resetForNewOrder}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          {translate("New bill")}
+        </Button>
+        {allOpenBills.map((b) => {
+          const isCurrent = activeOrder?.id === b.id || addTargetId === b.id;
+          const tbl = b.tableId ? tables.find((t) => t.id === b.tableId) : null;
+          const label = tbl
+            ? (tbl.name ?? translate("Table {number}", { number: tbl.number }))
+            : b.type === "DINE_IN"
+              ? translate("Dine-in")
+              : translate("Takeaway");
+          return (
+            <Button
+              key={b.id}
+              type="button"
+              size="sm"
+              variant={isCurrent ? "default" : "outline"}
+              className="h-8 shrink-0 gap-1.5 text-xs"
+              aria-pressed={isCurrent}
+              onClick={() => switchToOpenBill(b)}
+            >
+              <Receipt className="h-3.5 w-3.5 opacity-70" />
+              <span>#{b.orderNumber}</span>
+              <span className="opacity-75">· {label}</span>
+              <span className="font-semibold tabular-nums">{fmt.currency(Number(b.totalAmount))}</span>
+            </Button>
+          );
+        })}
+      </div>
+
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden lg:grid-cols-[1fr_360px]">
           <div className="flex min-h-0 flex-col gap-3">
             <Card className="min-h-0 flex-1 overflow-hidden p-3 sm:p-5">
@@ -768,7 +793,7 @@ function PosPageInner() {
                     className={cn("h-11", !(orderType === "DINE_IN" && tableId) && "sm:col-span-2")}
                     onClick={resetForNewOrder}
                   >
-                    {translate("Back to POS menu")}
+                    {translate("New bill / POS menu")}
                   </Button>
                 </div>
               </div>
@@ -830,8 +855,6 @@ function PosPageInner() {
                 selectedBillId={existingOrder?.id ?? null}
                 onSelectBill={setSelectedBillId}
                 checkingTable={checkingTable}
-                delivery={delivery}
-                onDeliveryChange={setDelivery}
                 dineInPhone={dineInPhone}
                 onDineInPhoneChange={setDineInPhone}
                 customer={cartCustomer}
@@ -852,9 +875,8 @@ function PosPageInner() {
             </div>
           </Card>
         </div>
-      )}
 
-      {!showTablePicker && !cartOpen && (lines.length > 0 || activeOrder || existingOrder) && (
+      {!cartOpen && (lines.length > 0 || activeOrder || existingOrder) && (
         <button
           type="button"
           onClick={() => setCartOpen(true)}

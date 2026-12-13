@@ -2,7 +2,6 @@
 
 import { useBranch } from "@/hooks/use-branch";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
-import { useLowStockIngredients } from "@/hooks/use-inventory";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useBackups } from "@/hooks/use-backups";
 import { useUpdateCheck } from "@/hooks/use-updates";
@@ -25,18 +24,15 @@ const ENTITY_TO_NAV: Record<string, string> = {
 };
 
 export function useNavBadges(): NavBadges {
-  const { branchId } = useBranch();
   const { data: me } = useCurrentUser();
   const user = me?.user;
 
   const canUpdate = hasPermission(user, "system.update");
   const canBackup = hasPermission(user, "backup.manage");
-  const canInventory = hasPermission(user, "inventory.manage");
 
   const { data: notifications } = useNotifications();
   const { data: update } = useUpdateCheck(canUpdate);
   const { data: backups } = useBackups(canBackup);
-  const { data: lowStock } = useLowStockIngredients(canInventory ? branchId : null);
 
   const nav: Record<string, boolean> = {};
   const settingsTabs: Record<string, boolean> = {};
@@ -50,8 +46,6 @@ export function useNavBadges(): NavBadges {
       settingsTabs["/settings/backup"] = true;
     }
   }
-
-  if (canInventory && (lowStock?.length ?? 0) > 0) nav["/inventory"] = true;
 
   if (canUpdate && update?.updateAvailable) {
     nav["/settings"] = true;

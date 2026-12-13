@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useMenuCosts, useMfgSettings } from "@/hooks/use-manufacturing";
 import { useCategories, type useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { findItemByCode, itemCodeMatches } from "@/lib/pos-scan";
@@ -37,21 +36,6 @@ export function ProductGrid({
     return () => clearTimeout(timer);
   }, [search]);
   const { data: items, isLoading, isError, error, refetch, isFetching } = menu;
-
-  // Optional line under each price: the posted production cost (today's when there was a batch today). Off until someone
-  // switches it on here, remembered on this device. Only shown to people allowed to see cost reports, and only when costing is on.
-  const { data: mfg } = useMfgSettings(branchId);
-  const canSeeCost = !!mfg?.enabled && mfg.canReport;
-  const [showCost, setShowCost] = useState(() => {
-    try { return typeof window !== "undefined" && localStorage.getItem("pos.showProductionCost") === "1"; } catch { return false; }
-  });
-  const toggleCost = () => {
-    const next = !showCost;
-    setShowCost(next);
-    try { localStorage.setItem("pos.showProductionCost", next ? "1" : "0"); } catch { /* not remembered */ }
-  };
-  const { data: costs } = useMenuCosts(branchId, canSeeCost && showCost);
-  const costOf = new Map((costs?.items ?? []).map((c) => [c.menuItemId, c]));
 
   // Archived items (deleted but kept for old orders) are not for sale. A typed/scanned barcode or SKU also finds its item.
   const sellable = items?.filter((i) => i.isActive && (!activeCategoryId || i.categoryId === activeCategoryId));
@@ -102,20 +86,6 @@ export function ProductGrid({
             </SelectContent>
           </Select>
         )}
-        {canSeeCost && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={showCost}
-            onClick={toggleCost}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full transition-colors ${showCost ? "bg-primary" : "bg-muted-foreground/40"}`}>
-              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${showCost ? "left-[1.125rem]" : "left-0.5"}`} />
-            </span>
-            {t("Show production cost")}
-          </button>
-        )}
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -124,12 +94,11 @@ export function ProductGrid({
       ) : (
       <div
         className="grid flex-1 content-start gap-3 overflow-y-auto pb-4 [grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr))]"
-        style={{ gridAutoRows: showCost ? "9.75rem" : "7.5rem" }}
+        style={{ gridAutoRows: "7.5rem" }}
       >
         {isLoading &&
           Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-full rounded-2xl" />)}
         {filtered?.map((item) => {
-          const c = showCost ? costOf.get(item.id) : undefined;
           const price = item.soldByWeight
             ? `${fmt.currency(toInclusivePrice(Number(item.weightPricePerKg ?? 0), Number(item.taxRatePercent ?? 0), taxMode))}/kg`
             : fmt.currency(toInclusivePrice(Number(item.price), Number(item.taxRatePercent ?? 0), taxMode));
@@ -158,22 +127,6 @@ export function ProductGrid({
                   </span>
                 )}
               </span>
-              {showCost && (
-                <span
-                  className="block h-8 w-full overflow-hidden border-t border-border/70 pt-1 text-[11px] leading-snug text-muted-foreground"
-                  data-testid={c ? "pos-production-cost" : undefined}
-                  title={c ? t("Difference {formatCurrency} before expenses, discounts and tax", { formatCurrency: fmt.currency(c.indicativeDifference) }) : undefined}
-                >
-                  {c && (
-                    <>
-                      <span className="block truncate">
-                        {c.isToday ? t("Today’s production cost") : t("Production cost ({toLocaleDateString}, not today)", { toLocaleDateString: new Date(`${c.costDate}T12:00:00`).toLocaleDateString(fmt.localeTag, { day: "numeric", month: "short" }) })}
-                      </span>
-                      <b className="tabular-nums text-foreground">{fmt.currency(c.costPerPortion)}</b>
-                    </>
-                  )}
-                </span>
-              )}
             </button>
           );
         })}

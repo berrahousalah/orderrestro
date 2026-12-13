@@ -14,8 +14,6 @@ import { GatewayPaymentsService } from '../../payment-gateways/gateway-payments.
 import { PaymentGatewaysService } from '../../payment-gateways/payment-gateways.service';
 import { OrdersService } from '../orders/orders.service';
 import { RatingsService } from '../ratings/ratings.service';
-import { AllergensService } from '../allergens/allergens.service';
-import { projectMenuAllergens } from '../allergens/allergen-projection';
 import {
   SessionError,
   TableSessionsService,
@@ -32,7 +30,6 @@ export class PublicMenuService {
     private readonly gatewayPayments: GatewayPaymentsService,
     private readonly sessions: TableSessionsService,
     private readonly ratings: RatingsService,
-    private readonly allergens: AllergensService,
   ) {}
 
   private async resolveTable(qrToken: string) {
@@ -142,11 +139,7 @@ export class PublicMenuService {
         },
       },
     });
-    const summaries = await this.allergens.publicSummaries(branchId);
-    return categories.map((category) => ({
-      ...category,
-      items: projectMenuAllergens(category.items, summaries),
-    }));
+    return categories;
   }
 
   /**

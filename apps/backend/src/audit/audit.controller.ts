@@ -13,8 +13,6 @@ import {
 } from '@nodedr-restaurant/types';
 import { Auth } from '../common/decorators/auth.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { EXPORT_TYPES, isExportFormat } from '../modules/reports/export';
-import { renderReportOffloaded as renderReport } from '../modules/reports/export-offload';
 import { AuditService } from './audit.service';
 
 @ApiTags('audit-logs')
@@ -53,9 +51,6 @@ export class AuditController {
     @Query() query: Record<string, string>,
     @Res() res: Response,
   ) {
-    const format = query.format ?? 'xlsx';
-    if (!isExportFormat(format))
-      throw new BadRequestException('format must be csv, xlsx or pdf');
     const result = auditLogListQuerySchema.safeParse(query);
     if (!result.success) {
       throw new BadRequestException({
@@ -71,31 +66,24 @@ export class AuditController {
       userId: user.id,
       action: 'audit_log.exported',
       entity: 'AuditLog',
-      metadata: { format, rows: rows.length, filters: query },
+      metadata: { format: 'csv', rows: rows.length, filters: query },
     });
-    const body = await renderReport(
-      {
-        key: 'audit-log',
-        title: 'Audit log',
-        columns: ['When', 'Who', 'Action', 'What', 'Reference', 'Details'],
-        rows: rows.map((e) => [
-          e.createdAt.toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
-          e.user?.name ?? 'System',
-          e.action,
-          e.entity,
-          e.entityId ?? '',
-          e.metadata == null ? '' : JSON.stringify(e.metadata),
-        ]),
-      },
-      format,
-      `${rows.length} entries${query.from ? ` from ${query.from}` : ''}${query.to ? ` to ${query.to}` : ''}`,
+    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const header = ['When', 'Who', 'Action', 'What', 'Reference', 'Details'].join(',');
+    const csvRows = rows.map((e) =>
+      [
+        e.createdAt.toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
+        e.user?.name ?? 'System',
+        e.action,
+        e.entity,
+        e.entityId ?? '',
+        e.metadata == null ? '' : JSON.stringify(e.metadata),
+      ]
+        .map(escape)
+        .join(','),
     );
-    const t = EXPORT_TYPES[format];
-    res.setHeader('Content-Type', t.mime);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="audit-log.${t.ext}"`,
-    );
-    res.send(body);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="audit-log.csv"');
+    res.send([header, ...csvRows].join('\n'));
   }
 }

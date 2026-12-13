@@ -30,7 +30,6 @@ import {
   type CreatedOrder,
 } from "@/hooks/use-orders";
 import { usePrintKot, usePrintOrderUsb, type PrintJobResult } from "@/hooks/use-print";
-import { useDeliveryActions, useDrivers } from "@/hooks/use-delivery";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { api, ApiError } from "@/lib/api";
 import { discountSummary, parseMoney, planPayment } from "@/lib/bill";
@@ -177,15 +176,6 @@ export function CheckoutPanel({
   const qrScheme = QR_SCHEMES.find((s) => s.currency === qrCurrency);
   const supportsUpi = !!qrScheme;
   const methods = supportsUpi ? METHODS : METHODS.filter((value) => value !== "UPI");
-  // Delivery riders on the bill itself (assign → picked up → delivered),
-  // instead of a trip to the Delivery module. Same endpoints/permissions.
-  // Hooks live here — above the `completed` early return — like every other
-  // hook in this panel.
-  const isDelivery = (live?.type ?? "") === "DELIVERY";
-  const canManageDelivery = hasPermission(me?.user, "delivery.manage");
-  const { data: drivers } = useDrivers(isDelivery && canManageDelivery ? branchId : null);
-  const deliveryActions = useDeliveryActions(branchId);
-  const [riderId, setRiderId] = useState("");
   const method = selectedMethod === "UPI" && !supportsUpi ? "CASH" : selectedMethod;
 
   // What the guest has typed in, as numbers. Once a payment has been taken the
@@ -370,7 +360,7 @@ export function CheckoutPanel({
   if (completed) {
     const { settlement } = completed;
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+      <div className="flex h-full min-h-0 flex-col items-center justify-start gap-3 overflow-y-auto py-4 text-center sm:justify-center">
         <StatusNote note={note} onClear={clearNote} className="w-full text-left" />
         <CheckCircle2 className="h-10 w-10 text-success" />
         <p className="text-lg font-semibold text-foreground">{t("Order #{orderNumber} paid", { orderNumber: order.orderNumber })}</p>
@@ -425,7 +415,7 @@ export function CheckoutPanel({
   // Someone else (another terminal) already closed this bill.
   if (order.status === "CANCELLED" || (order.status === "PAID" && !completed)) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+      <div className="flex h-full min-h-0 flex-col items-center justify-start gap-3 overflow-y-auto py-4 text-center sm:justify-center">
         <StatusNote note={note} onClear={clearNote} className="w-full text-left" />
         <p className="text-sm font-medium text-foreground">{t("Order #{orderNumber} was", { orderNumber: order.orderNumber })} {order.status === "CANCELLED" ? t("cancelled") : t("already paid")}
         </p>
@@ -448,7 +438,9 @@ export function CheckoutPanel({
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5 overflow-x-hidden overflow-y-auto">
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-1">
+      <div className="flex flex-col gap-4 pb-2">
       <StatusNote note={note} onClear={clearNote} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap justify-end gap-2">
@@ -545,80 +537,6 @@ export function CheckoutPanel({
 
       {(!customerLocked || customer) && (
         <CustomerPicker branchId={branchId} customer={customer} onSelect={setCustomer} locked={customerLocked} />
-      )}
-
-      {isDelivery && canManageDelivery && (
-        <div className="flex flex-col gap-2 rounded-xl border border-border px-3 py-2">
-          <p className="break-words text-xs font-medium text-muted-foreground">
-            {t("Delivery")} · {live?.deliveryStatus ? fmt.label(live.deliveryStatus.replace("_", " ")) : t("Unassigned")}
-            {live?.deliveryAddress ? ` · ${live.deliveryAddress}` : ""}
-          </p>
-          {live?.deliveryStatus !== "DELIVERED" && live?.deliveryStatus !== "FAILED" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label={t("Assign rider")}
-                className="h-11 flex-1 rounded-lg border border-border bg-card px-2 text-sm"
-                value={riderId}
-                onChange={(e) => setRiderId(e.target.value)}
-              >
-                <option value="">{t("Assign rider…")}</option>
-                {(drivers ?? []).map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}{d.riderOnline ? "" : ` (${t("offline")})`}
-                  </option>
-                ))}
-              </select>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11"
-                disabled={!riderId || deliveryActions.assign.isPending}
-                onClick={() =>
-                  deliveryActions.assign.mutate(
-                    { orderId: order.id, driverId: riderId },
-                    {
-                      onSuccess: () => { setRiderId(""); toast.success(t("Rider assigned")); },
-                      onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not assign the rider")),
-                    },
-                  )
-                }
-              >
-                {t("Assign")}
-              </Button>
-              {live?.deliveryStatus === "ASSIGNED" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11"
-                  disabled={deliveryActions.setStatus.isPending}
-                  onClick={() =>
-                    deliveryActions.setStatus.mutate(
-                      { orderId: order.id, status: "PICKED_UP" },
-                      { onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not update delivery")) },
-                    )
-                  }
-                >
-                  {t("Picked up")}
-                </Button>
-              )}
-              {live?.deliveryStatus === "PICKED_UP" && (
-                <Button
-                  type="button"
-                  className="h-11"
-                  disabled={deliveryActions.setStatus.isPending}
-                  onClick={() =>
-                    deliveryActions.setStatus.mutate(
-                      { orderId: order.id, status: "DELIVERED" },
-                      { onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not update delivery")) },
-                    )
-                  }
-                >
-                  {t("Delivered")}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
       )}
 
       {/* Express checkout: discount/tip/loyalty/coupon/gift-card live behind
@@ -882,20 +800,19 @@ export function CheckoutPanel({
         </>
       )}
 
-      {/* Pinned footer: bill summary, print actions and the pay button stay
-          visible at every height; only the content above scrolls. Simple/
-          counter mode leads with Print (its copy already says PAID vs
-          payment pending from the server figures); kitchen mode keeps
-          Complete payment primary. */}
-      <div className="sticky bottom-0 z-10 -mx-1 bg-card px-1 pb-1 pt-2 max-lg:border-t max-lg:border-border max-lg:shadow-[0_-8px_12px_-10px_rgba(0,0,0,0.25)]">
-        <div className="flex flex-col gap-3 border-t border-border pt-4">
-        <BillSummary bill={bill} giftCardApplied={giftCardApplied} pending={repricing || billQuery.isFetching} />
+      <BillSummary bill={bill} giftCardApplied={giftCardApplied} pending={repricing || billQuery.isFetching} />
+      </div>
+      </div>
 
+      {/* Pinned footer: print actions and the pay button stay visible at every
+          height while the receipt summary and all payment/tip options scroll
+          cleanly above. */}
+      <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-card pt-3">
         <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="h-10"
             disabled={!bill}
             onClick={printBill}
             title={t("Prints the bill for the guest. Nothing is charged and the table stays open.")}
@@ -906,7 +823,7 @@ export function CheckoutPanel({
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="h-10"
             disabled={!bill || printUsb.isPending}
             onClick={printBillThermal}
             title={t("Prints the bill on the thermal printer. Nothing is charged and the cash drawer stays shut.")}
@@ -916,12 +833,11 @@ export function CheckoutPanel({
           </Button>
         </div>
 
-        </div>
         {simpleMode && (
           <Button
             type="button"
             variant="secondary"
-            className="mb-2 h-12 w-full text-base"
+            className="h-11 w-full text-base"
             disabled={!bill}
             onClick={printBill}
             title={t("Prints the bill for the guest. Nothing is charged and the table stays open.")}

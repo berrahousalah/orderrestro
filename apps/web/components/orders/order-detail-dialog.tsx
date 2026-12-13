@@ -13,7 +13,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/ui/query-error";
 import { CancelOrderDialog, useCanCancelOrders } from "@/components/orders/cancel-order-dialog";
-import { DeliveryWhere } from "@/components/orders/delivery-where";
 import { EditBillDialog } from "@/components/orders/edit-bill-dialog";
 import { DeleteOrdersDialog } from "@/components/orders/delete-orders-dialog";
 import { SplitBillDialog } from "@/components/orders/split-bill-dialog";
@@ -184,8 +183,6 @@ export function OrderDetailDialog({
                 <p className="text-xs text-muted-foreground">{t("No phone number on file.")}</p>
               )}
             </div>
-
-            <DeliveryWhere order={order} />
 
             {order.notes && (
               <p className="rounded-lg bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">{t("Note: {notes}", { notes: order.notes })}</p>

@@ -1,10 +1,8 @@
-import { AllergensService } from '../modules/allergens/allergens.service';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   permissionSatisfied,
   type SessionUser,
 } from '@nodedr-restaurant/types';
-import { allowedUnits } from '../modules/inventory/units';
 import { assertSaleCurrency, SaleCurrencyMismatch } from '../common/money';
 import { phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
@@ -66,7 +64,6 @@ export class StandaloneService {
     private readonly prisma: PrismaService,
     private readonly orders: OrdersService,
     private readonly bookings: StandaloneReservationsService,
-    private readonly allergens: AllergensService,
   ) {}
 
   menuPauses(branchId: string) {
@@ -172,7 +169,6 @@ export class StandaloneService {
         },
       }),
     ]);
-    const allergenSummaries = await this.allergens.publicSummaries(branchId);
     const r = branch.restaurant;
     // Bookings only for staff who may manage them; everyone else gets none.
     const reservations = user.permissions.includes('reservations.manage')
@@ -201,7 +197,7 @@ export class StandaloneService {
           name: i.name,
           unit: i.unit,
           kind: i.kind,
-          units: allowedUnits(i.unit, i.conversions),
+          units: i.unit ? [i.unit] : [],
         }))
       : undefined;
     // Places stock is kept in, for moving stock on the phone (names only).
@@ -277,7 +273,6 @@ export class StandaloneService {
         };
       }),
       items: items.map((i) => ({
-        allergenInformation: allergenSummaries[`menu:${i.id}`],
         id: i.id,
         categoryId: i.categoryId,
         name: i.name,
@@ -303,7 +298,6 @@ export class StandaloneService {
             min: g.isRequired ? Math.max(1, g.minSelect) : g.minSelect,
             max: Math.max(g.maxSelect, 1),
             choices: g.modifiers.map((m) => ({
-              allergenInformation: allergenSummaries[`modifier:${m.id}`],
               id: m.id,
               name: m.name,
               price: Number(m.priceAdjustment),

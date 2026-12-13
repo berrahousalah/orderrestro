@@ -46,8 +46,6 @@ function setup(fastFlow: boolean) {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
-    {} as never,
   );
   return { svc, prisma, tx };
 }

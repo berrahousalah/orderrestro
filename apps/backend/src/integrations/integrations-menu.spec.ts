@@ -15,14 +15,11 @@ function build(categories: unknown[] = []) {
       }),
     },
   };
-  const allergens = { publicSummaries: jest.fn().mockResolvedValue({}) };
   const svc = new IntegrationsService(
     prisma as never,
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
-    allergens as never,
   );
   return { svc, prisma };
 }

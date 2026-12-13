@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/lib/i18n/context";
 import { useState } from "react";
-import { selectClass } from "@/components/inventory/production-entry-dialog";
+import { selectClass } from "@/components/ui/select";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

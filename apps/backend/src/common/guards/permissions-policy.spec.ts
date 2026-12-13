@@ -9,12 +9,6 @@ import { DashboardController } from '../../modules/dashboard/dashboard.controlle
 import { MenuController } from '../../modules/menu/menu.controller';
 import { TablesController } from '../../modules/tables/tables.controller';
 import { PermissionsGuard } from './permissions.guard';
-import {
-  assertCanViewReport,
-  canViewReport,
-  REPORT_CATALOG,
-  SALES_REPORT_KEYS,
-} from '../../modules/reports/reports.service';
 
 // Runs the real PermissionsGuard against the real @Auth() metadata on the
 // controllers, using the default permission bundle of every system role.
@@ -140,30 +134,5 @@ describe('waiter menu and tables access', () => {
     expect(allowed(['tables.manage'], TablesController, 'listFloors')).toBe(
       true,
     );
-  });
-});
-
-describe('sales reports', () => {
-  it('hide revenue reports without dashboard.sales.view', () => {
-    const inv = DEFAULT_ROLE_PERMISSIONS.INVENTORY_MANAGER;
-    expect(canViewReport(inv, 'sales-daily')).toBe(false);
-    expect(canViewReport(inv, 'tax')).toBe(false);
-    expect(canViewReport(inv, 'waste')).toBe(true);
-    expect(() => assertCanViewReport(inv, 'staff-sales')).toThrow(
-      ForbiddenException,
-    );
-  });
-
-  it('are available to accountants and cashiers', () => {
-    for (const key of SALES_REPORT_KEYS) {
-      expect(canViewReport(DEFAULT_ROLE_PERMISSIONS.ACCOUNTANT, key)).toBe(
-        true,
-      );
-    }
-  });
-
-  it('only reference keys that exist in the catalog', () => {
-    const keys = new Set<string>(REPORT_CATALOG.map((r) => r.key));
-    for (const k of SALES_REPORT_KEYS) expect(keys.has(k)).toBe(true);
   });
 });

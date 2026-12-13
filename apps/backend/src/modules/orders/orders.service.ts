@@ -27,8 +27,6 @@ import { AuditService } from '../../audit/audit.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { CustomersService } from '../customers/customers.service';
 import { GiftCardsService } from '../gift-cards/gift-cards.service';
-import { InventoryService } from '../inventory/inventory.service';
-import { MarketingService } from '../marketing/marketing.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { resolveProfile } from './escpos/encoder';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -143,10 +141,8 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeGateway,
     private readonly giftCards: GiftCardsService,
-    private readonly inventory: InventoryService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
-    private readonly marketing: MarketingService,
     private readonly webhooks: WebhooksService,
     private readonly verifactu: VerifactuService,
     private readonly referrals: ReferralsService,
@@ -422,70 +418,8 @@ export class OrdersService {
     // Delivery: the pincode must fall in one of this branch's active zones
     // and the item total must clear the zone's minimum. The zone's fee/ETA
     // are snapshotted onto the order.
-    let delivery: Pick<
-      Prisma.OrderUncheckedCreateInput,
-      | 'deliveryZoneId'
-      | 'deliveryFee'
-      | 'deliveryAddress'
-      | 'deliveryLat'
-      | 'deliveryLng'
-      | 'deliveryPlace'
-      | 'deliveryPincode'
-      | 'deliveryPhone'
-      | 'deliveryStatus'
-      | 'deliveryEtaAt'
-    > | null = null;
     if (dto.type === 'DELIVERY') {
-      // Zone rules only apply once a branch has defined zones. Until then
-      // delivery orders behave as before (no fee, address may travel in the
-      // notes), so existing website integrations keep working.
-      const hasZones =
-        (await this.prisma.deliveryZone.count({
-          where: { branchId, isActive: true },
-        })) > 0;
-      if (hasZones && !dto.delivery) {
-        throw new BadRequestException(
-          'Delivery orders need an address and phone',
-        );
-      }
-      delivery = {
-        deliveryStatus: 'UNASSIGNED',
-        deliveryAddress: dto.delivery?.address,
-        deliveryLat: dto.delivery?.lat,
-        deliveryLng: dto.delivery?.lng,
-        deliveryPlace: dto.delivery?.place,
-        deliveryPincode: dto.delivery?.pincode,
-        deliveryPhone: dto.delivery?.phone
-          ? normalisePhone(dto.delivery.phone)
-          : dto.delivery?.phone,
-      };
-      // Zone fee/minimum apply only when a pincode was given: pincode is
-      // optional on staff-created deliveries (address + phone can be
-      // enough for a counter that knows its own area).
-      if (hasZones && dto.delivery?.pincode) {
-        const zone = await this.prisma.deliveryZone.findFirst({
-          where: {
-            branchId,
-            isActive: true,
-            pincodes: { has: dto.delivery.pincode },
-          },
-        });
-        if (!zone) {
-          throw new BadRequestException(
-            'Sorry, we do not deliver to that pincode',
-          );
-        }
-        if (totals.subtotal < Number(zone.minOrderAmount)) {
-          throw new BadRequestException(
-            `Minimum order for ${zone.name} is ${moneyFormatter(currency).format(Number(zone.minOrderAmount))}`,
-          );
-        }
-        delivery.deliveryZoneId = zone.id;
-        delivery.deliveryFee = zone.fee;
-        delivery.deliveryEtaAt = new Date(
-          Date.now() + zone.etaMinutes * 60_000,
-        );
-      }
+      throw new BadRequestException('Delivery orders are not supported');
     }
     let scheduledFor: Date | undefined;
     if (dto.scheduledFor) {
@@ -561,20 +495,6 @@ export class OrdersService {
           serviceChargeFlatSnapshot: chargeFlat,
           totalAmount: totals.totalAmount,
           scheduledFor,
-          ...(delivery
-            ? {
-                deliveryZoneId: delivery.deliveryZoneId,
-                deliveryFee: delivery.deliveryFee,
-                deliveryAddress: delivery.deliveryAddress,
-                deliveryPincode: delivery.deliveryPincode,
-                deliveryPhone: delivery.deliveryPhone,
-                deliveryLat: delivery.deliveryLat,
-                deliveryLng: delivery.deliveryLng,
-                deliveryPlace: delivery.deliveryPlace,
-                deliveryStatus: delivery.deliveryStatus,
-                deliveryEtaAt: delivery.deliveryEtaAt,
-              }
-            : {}),
           items: {
             create: lineInputs.map((line) => ({
               menuItem: { connect: { id: line.menuItem.id } },
@@ -1993,25 +1913,18 @@ export class OrdersService {
   async previewDiscount(
     branchId: string,
     orderId: string,
-    couponCode?: string,
+    _couponCode?: string,
   ) {
+    void _couponCode;
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId, status: 'OPEN' },
-      include: { items: true },
+      select: { id: true },
     });
     if (!order) throw new NotFoundException('Open order not found');
-    const subtotal = round2(
-      order.items.reduce((sum, i) => sum + Number(i.lineTotal), 0),
-    );
-    const d = await this.marketing.resolveCheckoutDiscount(
-      branchId,
-      subtotal,
-      couponCode,
-    );
     return {
-      amount: d.amount,
-      couponCode: d.couponCode ?? null,
-      promotionName: d.promotionName ?? null,
+      amount: 0,
+      couponCode: null,
+      promotionName: null,
     };
   }
 
@@ -2033,7 +1946,12 @@ export class OrdersService {
      */
     preResolved?: {
       branch: Prisma.BranchGetPayload<{ include: { restaurant: true } }>;
-      auto: Awaited<ReturnType<MarketingService['resolveCheckoutDiscount']>>;
+      auto: {
+        amount: number;
+        couponId?: string;
+        couponCode?: string | null;
+        promotionName?: string | null;
+      };
     },
   ) {
     const paid = round2(
@@ -2097,13 +2015,12 @@ export class OrdersService {
     // Coupon / happy-hour discount, worked out on the bill's own subtotal and
     // added to any manual discount. A bad coupon code throws here, before
     // anything is charged.
-    const auto =
-      preResolved?.auto ??
-      (await this.marketing.resolveCheckoutDiscount(
-        branchId,
-        round2(lines.reduce((sum, l) => sum + l.lineTotal, 0)),
-        adj.couponCode,
-      ));
+    const auto: {
+      amount: number;
+      couponId?: string;
+      couponCode?: string | null;
+      promotionName?: string | null;
+    } = preResolved?.auto ?? { amount: 0 };
     // Points a guest asked to use when ordering online apply here unless staff
     // choose otherwise; they are capped at the balance so an out-of-date
     // request can never block taking payment.
@@ -2426,7 +2343,7 @@ export class OrdersService {
           loyaltyDiscountAmount = 0;
           actualPointsRedeemed = 0;
           if (auto.couponId) {
-            await this.marketing.redeemCoupon(tx, auto.couponId);
+            // Marketing module removed
           }
           if (pointsToRedeem > 0 && effectiveCustomerId) {
             const customer = await tx.customer.findUniqueOrThrow({
@@ -2569,28 +2486,7 @@ export class OrdersService {
           return;
         }
 
-        // Stock moves exactly once, in this same transaction as the
-        // OPEN->PAID update below (a losing concurrent checkout rolls its
-        // deduction back). Shortages never block the sale; unmapped tracked
-        // items are reported after commit instead of being skipped silently.
-        const deduction = await this.inventory.deductForOrder(
-          tx,
-          branchId,
-          userId,
-          orderId,
-          order.items.map((item) => ({
-            menuItemId: item.menuItemId,
-            quantity: item.quantity,
-            weightGrams: item.weightGrams ?? undefined,
-            comboSelections: item.comboComponents.map((c) => ({
-              componentItemId: c.componentItemId,
-              quantity: c.quantity,
-              expandedComponents: (c.expandedComponents ?? undefined) as
-                { menuItemId: string; quantity: number }[] | undefined,
-            })),
-          })),
-        );
-        stockSkipped = deduction.skipped;
+        stockSkipped = [];
 
         await this.releaseTableIfIdle(tx, order.tableId, orderId);
 
@@ -3245,13 +3141,7 @@ export class OrdersService {
             })),
           });
         }
-        await this.inventory.restoreForReturn(
-          tx,
-          branchId,
-          userId,
-          orderId,
-          lines,
-        );
+        // Inventory module removed
       }
 
       if (dto.method === 'STORE_CREDIT' && order.customerId) {

@@ -32,7 +32,6 @@ import {
   type MenuItem,
 } from "@/hooks/use-menu";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
-import { StockTrackingSection, type StockTrackingHandle } from "@/components/menu/stock-tracking-section";
 import { ItemOptionsEditor, draftsFromItem, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDisplaySettings } from "@/hooks/use-settings";
@@ -66,7 +65,6 @@ export function EditItemDialog({
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>(() => draftsFromItem(item));
   const [savingOptions, setSavingOptions] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const stockTrackingHandleRef = useRef<StockTrackingHandle | null>(null);
   const queryClient = useQueryClient();
   const [imageUrl, setImageUrl] = useState<string | null | undefined>(item.imageUrl ?? undefined);
   const [imagePreview, setImagePreview] = useState<string | undefined>(item.imageUrl ?? undefined);
@@ -121,23 +119,6 @@ export function EditItemDialog({
     }
     setSavingOptions(false);
 
-    // Never silently skip stock rules: if the user may manage inventory but
-    // the rules are still loading (or failed), refuse the save with a message.
-    if (hasPermission(me?.user, "inventory.manage") && !item.isCombo && !stockTrackingHandleRef.current) {
-      // Combos deduct through their components and have no stock form, so there is nothing to wait for.
-      toast.error(t("Stock rules have not loaded yet. Wait a moment and try again; if this keeps happening, close and reopen this dialog."));
-      setIsSubmitting(false);
-      return;
-    }
-    // Atomically save stock tracking / recipe rules
-    if (stockTrackingHandleRef.current) {
-      const stockSuccess = await stockTrackingHandleRef.current.save();
-      if (!stockSuccess) {
-        setIsSubmitting(false);
-        return;
-      }
-    }
-
     updateItem.mutate(
       {
         id: item.id,
@@ -160,7 +141,7 @@ export function EditItemDialog({
       {
         onSuccess: () => {
           setIsSubmitting(false);
-          toast.success(t("\"{name}\" updated{value}", { name, value: stockTrackingHandleRef.current ? t(" and stock tracking saved") : "" }));
+          toast.success(t("\"{name}\" updated{value}", { name, value: "" }));
           onClose();
         },
         onError: (err) => {
@@ -376,18 +357,6 @@ export function EditItemDialog({
               </Label>
               <Switch id="edit-is-veg" checked={isVeg} onCheckedChange={setIsVeg} />
             </div>
-
-            {hasPermission(me?.user, "inventory.manage") && (
-              <StockTrackingSection
-                branchId={branchId}
-                itemId={item.id}
-                itemName={name}
-                isCombo={item.isCombo}
-                onHandleReady={(handle) => {
-                  stockTrackingHandleRef.current = handle;
-                }}
-              />
-            )}
 
             <ItemOptionsEditor branchId={branchId} drafts={optionDrafts} setDrafts={setOptionDrafts} />
           </div>

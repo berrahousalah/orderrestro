@@ -16,13 +16,6 @@ describe('shared MCP execution authorization', () => {
     dashboard as never,
     {} as never,
     {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
   );
 
   beforeEach(() => jest.clearAllMocks());

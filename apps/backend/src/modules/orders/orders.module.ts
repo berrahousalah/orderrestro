@@ -5,8 +5,6 @@ import { NotificationsModule } from '../../notifications/notifications.module';
 import { BillShareModule } from '../bill-share/bill-share.module';
 import { CustomersModule } from '../customers/customers.module';
 import { GiftCardsModule } from '../gift-cards/gift-cards.module';
-import { InventoryModule } from '../inventory/inventory.module';
-import { MarketingModule } from '../marketing/marketing.module';
 import { ReferralsModule } from '../referrals/referrals.module';
 import { VerifactuModule } from '../verifactu/verifactu.module';
 import { KotPrintService } from './kot-print.service';
@@ -18,10 +16,8 @@ import { ScheduledOrdersService } from './scheduled-orders.service';
 @Module({
   imports: [
     GiftCardsModule,
-    InventoryModule,
     AuditModule,
     NotificationsModule,
-    MarketingModule,
     VerifactuModule,
     ReferralsModule,
     BillShareModule,

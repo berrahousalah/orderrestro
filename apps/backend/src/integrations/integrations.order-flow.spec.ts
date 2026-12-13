@@ -183,9 +183,7 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     { emitToBranch: jest.fn() } as never,
     {} as never,
     {} as never,
-    {} as never,
     { notifyByPermission } as never,
-    {} as never,
     { emitForBranch: jest.fn() } as never,
     {} as never,
     {} as never,
@@ -198,8 +196,6 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     ordersService,
     {} as never,
     {} as never,
-    {} as never,
-    { publicSummaries: jest.fn().mockResolvedValue({}) } as never,
   );
   return {
     service,

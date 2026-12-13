@@ -1,4 +1,3 @@
-import { AllergensModule } from '../modules/allergens/allergens.module';
 import { Module } from '@nestjs/common';
 import { BranchAccessService } from '../common/services/branch-access.service';
 import { OrdersModule } from '../modules/orders/orders.module';
@@ -8,7 +7,7 @@ import { StandaloneBooksService } from './standalone-books.service';
 import { StandaloneService } from './standalone.service';
 
 @Module({
-  imports: [AllergensModule, OrdersModule],
+  imports: [OrdersModule],
   controllers: [StandaloneController],
   providers: [
     StandaloneService,

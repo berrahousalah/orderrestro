@@ -1,5 +1,3 @@
-import { AllergensService } from '../modules/allergens/allergens.service';
-import { projectMenuAllergens } from '../modules/allergens/allergen-projection';
 import {
   ForbiddenException,
   Injectable,
@@ -17,7 +15,6 @@ import type {
 import { adjustOnlinePrice, onlinePriceAdjustOf } from '../common/online-price';
 import { normalisePhone, phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
-import { DeliveryService } from '../modules/delivery/delivery.service';
 import { OrdersService } from '../modules/orders/orders.service';
 import { ReferralsService } from '../modules/referrals/referrals.service';
 import { ReservationsService } from '../modules/reservations/reservations.service';
@@ -60,10 +57,8 @@ export class IntegrationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly orders: OrdersService,
-    private readonly delivery: DeliveryService,
     private readonly reservations: ReservationsService,
     private readonly referrals: ReferralsService,
-    private readonly allergens: AllergensService,
   ) {}
 
   private async assertBranch(ctx: IntegrationKeyContext, branchId: string) {
@@ -174,7 +169,6 @@ export class IntegrationsService {
         timezone: true,
       },
     });
-    const summaries = await this.allergens.publicSummaries(branchId);
     const adjust = onlinePriceAdjustOf(settings);
     return {
       timezone: settings.timezone,
@@ -182,7 +176,7 @@ export class IntegrationsService {
       locationName: branch.name,
       categories: categories.map((category) => ({
         ...category,
-        items: projectMenuAllergens(category.items, summaries).map(
+        items: category.items.map(
           ({ modifierGroups, ...item }) => ({
             ...item,
             // The price a website customer pays: the Settings price change is already applied.
@@ -472,10 +466,10 @@ export class IntegrationsService {
   async deliveryQuote(
     ctx: IntegrationKeyContext,
     branchId: string,
-    pincode: string,
+    _pincode: string,
   ) {
     await this.assertBranch(ctx, branchId);
-    return this.delivery.quote(branchId, pincode);
+    return { available: false, fee: 0, minimumOrder: 0, etaMinutes: null };
   }
 
   /**
