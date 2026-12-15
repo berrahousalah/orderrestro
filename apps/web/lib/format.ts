@@ -24,10 +24,6 @@ const ROLE_LABELS = {
   KITCHEN_STAFF: "Kitchen staff",
   CHEF: "Chef",
   BARTENDER: "Bartender",
-  DELIVERY_STAFF: "Delivery staff",
-  ACCOUNTANT: "Accountant",
-  INVENTORY_MANAGER: "Inventory manager",
-  STOCK_JOURNAL_MANAGER: "Stock journal manager",
 } satisfies Record<StaffRole, string>;
 
 const CODE_LABELS: Record<string, string> = {

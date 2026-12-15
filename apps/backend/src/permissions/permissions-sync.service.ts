@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import {
   DEFAULT_ROLE_PERMISSIONS,
   PERMISSIONS,
+  STAFF_ROLES,
   type StaffRole,
 } from '@nodedr-restaurant/types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,28 +21,15 @@ const ALWAYS_FULL_ACCESS_ROLES = ['OWNER', 'ADMINISTRATOR'] as const;
 // should have it by default, but only at the moment it is first created - so an
 // admin who later removes it is not overruled on the next restart.
 const GRANT_WHEN_CREATED: Record<string, string[]> = {
-  'delivery.rider': ['DELIVERY_STAFF'],
-  'production.record': ['KITCHEN_STAFF', 'CHEF'],
-  'production.post': [
-    'KITCHEN_STAFF',
-    'CHEF',
-    'RESTAURANT_MANAGER',
-    'INVENTORY_MANAGER',
-  ],
-  'production.report': ['RESTAURANT_MANAGER', 'INVENTORY_MANAGER'],
-  'production.quality': ['CHEF', 'RESTAURANT_MANAGER', 'INVENTORY_MANAGER'],
   'nfc.manage': ['RESTAURANT_MANAGER'],
   'menu.price': ['RESTAURANT_MANAGER'],
   'table.session': ['RESTAURANT_MANAGER', 'CASHIER', 'WAITER'],
   'pos.checkout': ['RESTAURANT_MANAGER', 'CASHIER'],
   'waiter.access': ['RESTAURANT_MANAGER', 'CASHIER', 'WAITER'],
   'ratings.view': ['RESTAURANT_MANAGER'],
-  'expenses.submit': ['CASHIER'],
 };
 
-// System roles added after the first release. Restaurants that signed up earlier never got them, so they are
-// created here, once, with their default permissions (an existing role is left exactly as the admin set it).
-const ROLES_ADDED_LATER: StaffRole[] = ['STOCK_JOURNAL_MANAGER'];
+const ROLES_ADDED_LATER: StaffRole[] = [];
 
 @Injectable()
 export class PermissionsSyncService implements OnModuleInit {
@@ -54,6 +42,17 @@ export class PermissionsSyncService implements OnModuleInit {
   }
 
   async sync() {
+    const activeKeys = PERMISSIONS.map((p) => p.key);
+    await this.prisma.permission.deleteMany({
+      where: { key: { notIn: activeKeys } },
+    });
+    await this.prisma.role.deleteMany({
+      where: {
+        isSystem: true,
+        name: { notIn: [...STAFF_ROLES] },
+        users: { none: {} },
+      },
+    });
     const known = new Set(
       (await this.prisma.permission.findMany({ select: { key: true } })).map(
         (p) => p.key,

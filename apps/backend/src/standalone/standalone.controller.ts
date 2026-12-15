@@ -115,7 +115,7 @@ export class StandaloneController {
     return this.books.refund(user, branchId, body as PhoneRefundDto);
   }
 
-  @Auth('accounting.manage')
+  @Auth('settings.manage')
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Post('expenses')
   @UsePipes(new ZodValidationPipe(phoneExpenseSchema))
@@ -156,7 +156,7 @@ export class StandaloneController {
     return this.books.tillClosing(user, branchId, body as PhoneTillClosingDto);
   }
 
-  @Auth('accounting.manage')
+  @Auth('settings.manage')
   @Get('till-closings')
   async tillClosings(
     @CurrentUser() user: SessionUser,

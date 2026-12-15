@@ -44,8 +44,6 @@ const SECTION_ACCESS: { key: string; label: string }[] = [
   { key: "settings.manage", label: "Settings" },
 ];
 
-const REMOVED_CATEGORIES = new Set(["Inventory", "Reports", "Delivery", "Accounting", "Marketing", "Operations"]);
-
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -79,8 +77,6 @@ export function StaffAccessDialog({ member }: { member: StaffMember }) {
   const groups = useMemo(() => {
     const map = new Map<string, (typeof PERMISSIONS)[number][]>();
     for (const p of PERMISSIONS) {
-      if (REMOVED_CATEGORIES.has(p.category)) continue;
-      if (p.key.startsWith("allergens.") || p.key === "dashboard.sales.view") continue;
       map.set(p.category, [...(map.get(p.category) ?? []), p]);
     }
     return [...map.entries()];

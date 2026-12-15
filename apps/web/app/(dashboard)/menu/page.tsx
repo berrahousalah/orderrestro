@@ -131,7 +131,6 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
   return (
     <div className="flex flex-col gap-5 sm:gap-6 pb-12">
       <div className="flex flex-wrap items-center gap-4">
-        {hasPermission(me?.user, "allergens.view") && <Link href="/allergens" className="text-sm font-medium text-primary underline underline-offset-4">{t("Allergen information")}</Link>}
         {canManage && <CoursesManagerDialog branchId={branchId} />}
       </div>
       <div className="flex items-center justify-between">
