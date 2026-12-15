@@ -18,7 +18,6 @@ import { assertMayManageRole } from '../common/privilege-ceiling';
 import { BranchAccessService } from '../common/services/branch-access.service';
 import { OrdersService } from '../modules/orders/orders.service';
 import { ReservationsService } from '../modules/reservations/reservations.service';
-import { DashboardService } from '../modules/dashboard/dashboard.service';
 import { MenuService } from '../modules/menu/menu.service';
 import { TablesService } from '../modules/tables/tables.service';
 
@@ -283,7 +282,6 @@ export class McpToolsBuilder {
     private readonly branchAccess: BranchAccessService,
     private readonly orders: OrdersService,
     private readonly reservations: ReservationsService,
-    private readonly dashboard: DashboardService,
     private readonly menu: MenuService,
     private readonly tables: TablesService,
   ) {}
@@ -379,23 +377,6 @@ export class McpToolsBuilder {
               orderBy: { name: 'asc' },
             }),
           ),
-      },
-      {
-        name: 'dashboard_summary',
-        title: 'Dashboard summary',
-        description: "Today's sales/orders summary for one location.",
-        inputSchema: {
-          type: 'object',
-          properties: { branchId: { type: 'string' } },
-          required: ['branchId'],
-        },
-        readOnly: true,
-        requiredPermission: 'dashboard.sales.view',
-        handler: async (args) => {
-          const branchId = args.string('branchId');
-          await this.assertBranch(actor, branchId);
-          return json(await this.dashboard.getSummary(branchId));
-        },
       },
       {
         name: 'list_open_orders',

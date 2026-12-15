@@ -203,35 +203,12 @@ export function buildReceiptEscPosJob({
   }
   w.rule();
 
-  if (branch.taxMode === 'EXCLUSIVE') {
-    w.row('Subtotal', money(order.subtotal - order.taxAmount));
-    if (order.discountAmount > 0) {
-      w.row(
-        discountLabel(order.discountPercent),
-        `-${money(order.discountAmount)}`,
-      );
-    }
-    if (order.taxAmount > 0) w.row(taxLabel, money(order.taxAmount));
-  } else {
-    w.row('Subtotal', money(order.subtotal));
-    if (order.discountAmount > 0) {
-      w.row(
-        discountLabel(order.discountPercent),
-        `-${money(order.discountAmount)}`,
-      );
-    }
-    if (order.taxAmount > 0) {
-      // Prices are tax-inclusive - this is a breakup of tax already inside
-      // the total above, not an additional charge (see ARCHITECTURE.md).
-      if (TAX_REGIME_PRESETS[branch.taxRegime].splitCgstSgst) {
-        const half =
-          Math.round((order.taxAmount / 2 + Number.EPSILON) * 100) / 100;
-        w.row('CGST (incl.)', money(half));
-        w.row('SGST (incl.)', money(order.taxAmount - half));
-      } else {
-        w.row(`${taxLabel} (incl.)`, money(order.taxAmount));
-      }
-    }
+  w.row('Subtotal', money(order.subtotal));
+  if (order.discountAmount > 0) {
+    w.row(
+      discountLabel(order.discountPercent),
+      `-${money(order.discountAmount)}`,
+    );
   }
   if (order.loyaltyDiscountAmount > 0) {
     w.row(
@@ -239,13 +216,9 @@ export function buildReceiptEscPosJob({
       `-${money(order.loyaltyDiscountAmount)}`,
     );
   }
-  if ((order.deliveryFee ?? 0) > 0) {
-    w.row('Delivery', money(order.deliveryFee ?? 0));
-  }
   if ((order.serviceChargeAmount ?? 0) > 0) {
     w.row('Service charge', money(order.serviceChargeAmount ?? 0));
   }
-  if (order.tipAmount > 0) w.row('Tip', money(order.tipAmount));
   w.rule();
   w.row(order.isProvisional ? 'TOTAL DUE' : 'TOTAL', money(order.totalAmount), {
     bold: true,

@@ -1,8 +1,7 @@
 import {
   CalendarClock,
   ChefHat,
-  LayoutDashboard,
-  ClipboardList,
+  ConciergeBell,
   LayoutGrid,
   Settings,
   ShoppingCart,
@@ -19,9 +18,8 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { labelKey: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "dashboard.sales.view" },
-  { labelKey: "nav.pos", href: "/pos", icon: ShoppingCart, permission: "orders.create" },
-  { labelKey: "nav.orders", href: "/orders", icon: ClipboardList, permission: "orders.create" },
+  { labelKey: "nav.pos", href: "/pos", icon: ShoppingCart, permission: "pos.checkout" },
+  { labelKey: "Waiter", href: "/waiter", icon: ConciergeBell, permission: "waiter.access" },
   { labelKey: "nav.tables", href: "/tables", icon: LayoutGrid, permission: "tables.view" },
   {
     labelKey: "nav.reservations",
@@ -42,9 +40,9 @@ export interface NavGroup {
   hrefs: string[];
 }
 
-/** Sidebar sections. Dashboard stays on top by itself; each group opens and closes from its heading. */
+/** Sidebar sections. Each group opens and closes from its heading. */
 export const NAV_GROUPS: NavGroup[] = [
-  { id: "sales", labelKey: "nav.group.sales", icon: ShoppingCart, hrefs: ["/pos", "/orders", "/tables", "/reservations"] },
+  { id: "sales", labelKey: "nav.group.sales", icon: ShoppingCart, hrefs: ["/pos", "/waiter", "/tables", "/reservations"] },
   { id: "kitchen", labelKey: "nav.group.kitchen", icon: ChefHat, hrefs: ["/menu", "/kds"] },
   { id: "people", labelKey: "nav.group.people", icon: UsersRound, hrefs: ["/customers"] },
   { id: "admin", labelKey: "nav.group.admin", icon: Settings, hrefs: ["/settings"] },

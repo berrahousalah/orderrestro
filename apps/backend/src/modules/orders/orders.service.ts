@@ -2432,6 +2432,42 @@ export class OrdersService {
           });
         }
 
+        const debtAmount = round2(
+          settlement.payments
+            .filter((p) => p.method === 'DEBT')
+            .reduce((sum, p) => sum + p.amount, 0),
+        );
+        if (debtAmount > 0) {
+          let debtCustomerId = freshOrder.customerId ?? effectiveCustomerId;
+          if (!debtCustomerId) {
+            const debtName = dto.debtCustomerName?.trim();
+            if (!debtName) {
+              throw new BadRequestException(
+                'Customer name is required for Debt (الدين) payments',
+              );
+            }
+            const existing = await tx.customer.findFirst({
+              where: {
+                branchId,
+                name: { equals: debtName, mode: 'insensitive' },
+              },
+            });
+            if (existing) {
+              debtCustomerId = existing.id;
+            } else {
+              const created = await tx.customer.create({
+                data: { branchId, name: debtName },
+              });
+              debtCustomerId = created.id;
+            }
+            effectiveCustomerId = debtCustomerId;
+          }
+          await tx.customer.update({
+            where: { id: debtCustomerId },
+            data: { debtBalance: { increment: debtAmount } },
+          });
+        }
+
         const paymentRows = settlement.payments.map((p, i) => ({
           method: p.method as never,
           amount: p.amount,

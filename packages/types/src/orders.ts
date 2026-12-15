@@ -31,6 +31,7 @@ export const paymentMethodSchema = z.enum([
   "CASH",
   "CARD",
   "UPI",
+  "DEBT",
   "WALLET",
   "BANK_TRANSFER",
   "GIFT_CARD",
@@ -228,6 +229,7 @@ export const checkoutSchema = z.object({
   // Why a manual discount was given; stored on the order.
   discountReason: z.string().trim().min(1).max(200).optional(),
   customerId: z.string().optional(),
+  debtCustomerName: z.string().trim().min(1).max(120).optional(),
   giftCardCode: z.string().optional(),
   payments: z
     .array(

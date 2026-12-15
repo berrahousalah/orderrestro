@@ -11,7 +11,7 @@ export default function DemoEntry() {
   useEffect(() => {
     let live = true;
     api.post("/auth/demo-login")
-      .then(() => { if (live) router.replace("/dashboard"); })
+      .then(() => { if (live) router.replace("/pos"); })
       .catch((e) => { if (live) setError(e instanceof ApiError && e.status === 404 ? "This server is not the public demo." : e instanceof ApiError ? e.message : "The demo could not start. Please try again in a minute."); });
     return () => { live = false; };
   }, [router]);

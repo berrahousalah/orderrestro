@@ -138,7 +138,7 @@ export function AddItemDialog({
         halfPrice: soldByWeight || halfPrice.trim() === "" ? undefined : Number(halfPrice),
         soldByWeight,
         weightPricePerKg: soldByWeight ? Number(weightPricePerKg) : undefined,
-        taxRatePercent: Number(taxRatePercent),
+        taxRatePercent: 0,
         isVeg,
         isVegan: false,
         isJain: false,
@@ -277,20 +277,6 @@ export function AddItemDialog({
                   step="0.01"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  required
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="tax">{t("Tax rate %")}</Label>
-                <Input
-                  id="tax"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  value={taxRatePercent}
-                  onChange={(e) => setTaxRatePercent(e.target.value)}
                   required
                   className="rounded-xl"
                 />

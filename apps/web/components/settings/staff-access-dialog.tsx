@@ -33,6 +33,19 @@ const CHOICES: { value: Choice; label: string }[] = [
   { value: "DENY", label: "Block" },
 ];
 
+const SECTION_ACCESS: { key: string; label: string }[] = [
+  { key: "pos.checkout", label: "Point of Sale (Checkout & Payments)" },
+  { key: "waiter.access", label: "Waiter (Order Taking Only)" },
+  { key: "tables.view", label: "Tables" },
+  { key: "reservations.manage", label: "Reservations" },
+  { key: "menu.view", label: "Menu" },
+  { key: "kds.manage", label: "Kitchen Display (KDS)" },
+  { key: "customers.manage", label: "Customers" },
+  { key: "settings.manage", label: "Settings" },
+];
+
+const REMOVED_CATEGORIES = new Set(["Inventory", "Reports", "Delivery", "Accounting", "Marketing", "Operations"]);
+
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -65,7 +78,11 @@ export function StaffAccessDialog({ member }: { member: StaffMember }) {
 
   const groups = useMemo(() => {
     const map = new Map<string, (typeof PERMISSIONS)[number][]>();
-    for (const p of PERMISSIONS) map.set(p.category, [...(map.get(p.category) ?? []), p]);
+    for (const p of PERMISSIONS) {
+      if (REMOVED_CATEGORIES.has(p.category)) continue;
+      if (p.key.startsWith("allergens.") || p.key === "dashboard.sales.view") continue;
+      map.set(p.category, [...(map.get(p.category) ?? []), p]);
+    }
     return [...map.entries()];
   }, []);
 
@@ -131,6 +148,50 @@ export function StaffAccessDialog({ member }: { member: StaffMember }) {
         ) : (
           <>
             <div className="max-h-[50vh] overflow-y-auto rounded-lg border border-border">
+              <section aria-label={t("Section access (صلاحيات الأقسام)")}>
+                <h3 className="sticky top-0 z-10 border-b border-border bg-card px-3 py-1.5 text-xs font-medium tracking-wide text-primary uppercase">
+                  {t("Section access (صلاحيات الأقسام)")}
+                </h3>
+                {SECTION_ACCESS.map((s) => {
+                  const value = choices[s.key] ?? "DEFAULT";
+                  const inRole = roleKeys.has(s.key);
+                  const cannotGrant = !myKeys.has(s.key);
+                  return (
+                    <div key={s.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-foreground">{t(s.label)}</p>
+                        <p className="text-xs text-muted-foreground">{inRole ? t("Included in role") : t("Not in role")}</p>
+                      </div>
+                      <div role="radiogroup" aria-label={t(s.label)} className="inline-flex rounded-lg border border-border p-0.5">
+                        {CHOICES.map((c) => {
+                          const disabled = c.value === "GRANT" && cannotGrant;
+                          const active = value === c.value;
+                          return (
+                            <button
+                              key={c.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              disabled={disabled}
+                              title={disabled ? t("You can only allow permissions you have yourself") : undefined}
+                              onClick={() => setChoices((prev) => ({ ...prev, [s.key]: c.value }))}
+                              className={cn(
+                                "min-h-8 min-w-14 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40",
+                                active && c.value === "DEFAULT" && "bg-muted text-foreground",
+                                active && c.value === "GRANT" && "bg-success/15 text-success",
+                                active && c.value === "DENY" && "bg-destructive/15 text-destructive",
+                                !active && "text-muted-foreground hover:text-foreground",
+                              )}
+                            >
+                              {t(c.label)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
               {groups.map(([category, perms]) => (
                 <section key={category} aria-label={fmt.label(category)}>
                   <h3 className="sticky top-0 z-10 border-b border-border bg-card px-3 py-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">

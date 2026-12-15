@@ -60,15 +60,9 @@ export function computeBill(input: BillInput): Bill {
       totals.totalAmount,
     ),
   );
-  const tipAmount = round2(input.tip ?? 0);
+  const tipAmount = 0;
   const deliveryFee = round2(input.deliveryFee ?? 0);
-  const taxAmount =
-    totals.subtotal > 0
-      ? round2(
-          (totals.taxAmount * (totals.subtotal - totals.discountAmount)) /
-            totals.subtotal,
-        )
-      : 0;
+  const taxAmount = 0;
   return {
     subtotal: totals.subtotal,
     discountAmount: totals.discountAmount,

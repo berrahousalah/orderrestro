@@ -91,7 +91,7 @@ function SignupForm({ setupTokenRequired }: { setupTokenRequired: boolean }) {
     register.mutate(dto, {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: ["auth", "setup-status"] });
-        router.push("/dashboard");
+        router.push("/pos");
       },
       onError: (err) => {
         toast.error(signupErrorKey(err));

@@ -8,6 +8,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { AlertCircle } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
+import { NAV_ITEMS } from "@/components/layout/nav-items";
+import { firstAllowedHref } from "@/lib/route-access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -43,10 +45,9 @@ export default function LoginPage() {
     setError(null);
     login.mutate(dto, {
       onSuccess: (data) => {
-        // A delivery rider has no back-office screens: open their deliveries.
-        const user = (data as { user?: { roleName?: string; permissions?: string[] } }).user;
-        const rider = user?.roleName === "DELIVERY_STAFF" && user.permissions?.includes("delivery.rider");
-        router.push(rider ? "/my-deliveries" : "/dashboard");
+        const user = (data as { user?: { permissions?: string[] } }).user;
+        const target = firstAllowedHref(user?.permissions ?? [], NAV_ITEMS) ?? "/pos";
+        router.push(target);
       },
       onError: (err) => {
         if (err instanceof ApiError && err.message === "TWO_FACTOR_REQUIRED") {

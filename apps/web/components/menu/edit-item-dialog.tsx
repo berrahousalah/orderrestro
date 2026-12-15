@@ -133,7 +133,7 @@ export function EditItemDialog({
           halfPrice: soldByWeight || halfPrice.trim() === "" ? null : Number(halfPrice),
           soldByWeight,
           weightPricePerKg: soldByWeight ? Number(weightPricePerKg) : null,
-          taxRatePercent: Number(taxRatePercent),
+          taxRatePercent: 0,
           isVeg,
           imageUrl,
         },
@@ -255,20 +255,6 @@ export function EditItemDialog({
                   step="0.01"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  required
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-tax">{t("Tax rate %")}</Label>
-                <Input
-                  id="edit-tax"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  value={taxRatePercent}
-                  onChange={(e) => setTaxRatePercent(e.target.value)}
                   required
                   className="rounded-xl"
                 />

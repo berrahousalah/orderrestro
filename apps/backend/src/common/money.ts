@@ -27,14 +27,17 @@ export function assertSaleCurrency(
   }
 }
 
-/** Format the stored POS amount in the restaurant currency. */
-export function moneyFormatter(currency: string, locale = 'en') {
-  // Older installations permitted a free-text currency in Settings.
-  const valid = /^[a-z]{3}$/i.test(currency);
-  return new Intl.NumberFormat(
-    locale,
-    valid
-      ? { style: 'currency', currency, maximumFractionDigits: 2 }
-      : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-  );
+/** Format the stored POS amount in DA. */
+export function moneyFormatter(_currency: string, locale = 'en') {
+  const nf = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return {
+    format: (value: number) => `${nf.format(value)} DA`,
+    formatToParts: (value: number) => [
+      ...nf.formatToParts(value),
+      { type: 'literal' as const, value: ' DA' },
+    ],
+  };
 }

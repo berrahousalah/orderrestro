@@ -7,13 +7,12 @@ describe('shared MCP execution authorization', () => {
     permissions: [],
   } as unknown as SessionUser;
   const access = { assertAccess: jest.fn().mockResolvedValue(undefined) };
-  const dashboard = { getSummary: jest.fn().mockResolvedValue({ total: 12 }) };
+  const orders = { listOpen: jest.fn().mockResolvedValue([]) };
   const builder = new McpToolsBuilder(
     {} as never,
     access as never,
+    orders as never,
     {} as never,
-    {} as never,
-    dashboard as never,
     {} as never,
     {} as never,
   );
@@ -21,31 +20,31 @@ describe('shared MCP execution authorization', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('refuses execution before calling the service when permission is absent', async () => {
-    const result = await builder.execute(actor, 'dashboard_summary', {
+    const result = await builder.execute(actor, 'list_open_orders', {
       branchId: 'b1',
     });
     expect(result.isError).toBe(true);
     expect(access.assertAccess).not.toHaveBeenCalled();
-    expect(dashboard.getSummary).not.toHaveBeenCalled();
+    expect(orders.listOpen).not.toHaveBeenCalled();
   });
 
   it('checks branch access before executing an authorized tool', async () => {
     const authorized = {
       ...actor,
-      permissions: ['dashboard.sales.view'],
+      permissions: ['orders.create'],
     };
     access.assertAccess.mockRejectedValueOnce(new Error('Branch denied'));
-    const denied = await builder.execute(authorized, 'dashboard_summary', {
+    const denied = await builder.execute(authorized, 'list_open_orders', {
       branchId: 'other',
     });
     expect(denied.isError).toBe(true);
-    expect(dashboard.getSummary).not.toHaveBeenCalled();
-    const allowed = await builder.execute(authorized, 'dashboard_summary', {
+    expect(orders.listOpen).not.toHaveBeenCalled();
+    const allowed = await builder.execute(authorized, 'list_open_orders', {
       branchId: 'b1',
     });
     expect(allowed.isError).toBeUndefined();
     expect(access.assertAccess).toHaveBeenCalledWith('restaurant-1', 'b1');
-    expect(dashboard.getSummary).toHaveBeenCalledWith('b1');
+    expect(orders.listOpen).toHaveBeenCalledWith('b1', undefined);
   });
 
   it('rejects unknown or partially matching tool names', async () => {

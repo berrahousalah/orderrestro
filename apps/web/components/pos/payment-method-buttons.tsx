@@ -3,6 +3,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import {
   Banknote,
+  BookOpen,
   Building2,
   CreditCard,
   Gift,
@@ -17,6 +18,7 @@ const META: Record<string, { label: string; Icon: LucideIcon }> = {
   CASH: { label: "Cash", Icon: Banknote },
   CARD: { label: "Card", Icon: CreditCard },
   UPI: { label: "UPI", Icon: QrCode },
+  DEBT: { label: "Debt (الدين)", Icon: BookOpen },
   WALLET: { label: "Wallet", Icon: Wallet },
   BANK_TRANSFER: { label: "Bank", Icon: Building2 },
   GIFT_CARD: { label: "Gift card", Icon: Gift },

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useCurrentUser } from "@/hooks/use-auth";
+import { NAV_ITEMS } from "@/components/layout/nav-items";
+import { firstAllowedHref } from "@/lib/route-access";
 
 // A returning, already-logged-in visitor hitting "/" should land on their
 // dashboard, not the marketing page — this is the one client-side redirect
@@ -14,7 +16,7 @@ export function AuthRedirectGate() {
 
   useEffect(() => {
     if (isSuccess && data?.user) {
-      router.replace("/dashboard");
+      router.replace(firstAllowedHref(data.user.permissions ?? [], NAV_ITEMS) ?? "/pos");
     }
   }, [isSuccess, data, router]);
 

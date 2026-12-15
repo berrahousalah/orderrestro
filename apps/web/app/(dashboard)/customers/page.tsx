@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { AddCustomerDialog } from "@/components/customers/add-customer-dialog";
 import { EditCustomerDialog } from "@/components/customers/edit-customer-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,9 +71,16 @@ export default function CustomersPage() {
               className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-secondary"
             >
               <div className="flex flex-col">
-                <span className="text-sm font-medium text-foreground">
-                  {c.name ?? t("Unnamed customer")}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-foreground">
+                    {c.name ?? t("Unnamed customer")}
+                  </span>
+                  {Number(c.debtBalance ?? 0) > 0 && (
+                    <Badge variant="destructive" className="text-[11px] font-medium tabular-nums">
+                      {t("Debt")}: {fmt.currency(Number(c.debtBalance))}
+                    </Badge>
+                  )}
+                </div>
                 <span className="text-xs text-muted-foreground">
                   {[c.phone, c.email, c.pincode, c.status === "INACTIVE" ? t("Inactive") : null].filter(Boolean).join(" · ") || t("No contact info")}
                 </span>

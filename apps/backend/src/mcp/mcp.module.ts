@@ -3,7 +3,6 @@ import { BranchAccessService } from '../common/services/branch-access.service';
 import { StaffApiKeyGuard } from '../common/guards/staff-api-key.guard';
 import { OrdersModule } from '../modules/orders/orders.module';
 import { ReservationsModule } from '../modules/reservations/reservations.module';
-import { DashboardModule } from '../modules/dashboard/dashboard.module';
 import { MenuModule } from '../modules/menu/menu.module';
 import { TablesModule } from '../modules/tables/tables.module';
 import { McpController } from './mcp.controller';
@@ -13,7 +12,6 @@ import { McpToolsBuilder } from './mcp-tools.builder';
   imports: [
     OrdersModule,
     ReservationsModule,
-    DashboardModule,
     MenuModule,
     TablesModule,
   ],

@@ -55,7 +55,7 @@ model Restaurant {
   // white-label self-hosted software, so the operator's brand should lead;
   // the product name stays as a small credit line instead (see BrandFooter).
   logoUrl     String?
-  currency    String       @default("INR")
+  currency    String       @default("DA")
   timezone    String       @default("Asia/Kolkata")
 
   // UPI payee for the dynamic QR shown at checkout and on the customer
@@ -1640,6 +1640,7 @@ model Customer {
   // Opted out of marketing messages; excluded from every campaign audience.
   marketingOptOut Boolean @default(false)
   walletBalance   Decimal @default(0) @db.Decimal(12, 2) // store credit
+  debtBalance     Decimal @default(0) @db.Decimal(12, 2) // unpaid customer debt (الدين)
 
   createdAt        DateTime          @default(now())
   orders           Order[]
@@ -2118,6 +2119,7 @@ enum PaymentMethod {
   CASH
   CARD
   UPI
+  DEBT
   WALLET
   BANK_TRANSFER
   GIFT_CARD

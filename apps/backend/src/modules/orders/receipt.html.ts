@@ -159,46 +159,14 @@ export function buildReceiptHtml({
     .join('');
 
   const totalRows: [string, string][] = [];
-  if (branch.taxMode === 'EXCLUSIVE') {
-    // US-style: show the pre-tax subtotal, then add tax as its own line —
-    // order.subtotal/taxAmount are unchanged, this only reslices the
-    // display (see pricing.ts: the stored subtotal already has tax baked
-    // in, exactly like every other regime, so the pre-tax figure the
-    // customer expects to see is subtotal - taxAmount).
-    totalRows.push(['Subtotal', money(order.subtotal - order.taxAmount)]);
-    if (order.discountAmount > 0) {
-      totalRows.push([
-        order.discountPercent && order.discountPercent > 0
-          ? `Discount (${Number(order.discountPercent)}%)`
-          : 'Discount',
-        `- ${money(order.discountAmount)}`,
-      ]);
-    }
-    if (order.taxAmount > 0) {
-      totalRows.push([taxLabel, money(order.taxAmount)]);
-    }
-  } else {
-    totalRows.push(['Subtotal', money(order.subtotal)]);
-    if (order.discountAmount > 0) {
-      totalRows.push([
-        order.discountPercent && order.discountPercent > 0
-          ? `Discount (${Number(order.discountPercent)}%)`
-          : 'Discount',
-        `- ${money(order.discountAmount)}`,
-      ]);
-    }
-    if (order.taxAmount > 0) {
-      // Prices are tax-inclusive (see ARCHITECTURE.md) — this is a breakup
-      // of tax already inside the total above, not an additional charge.
-      if (TAX_REGIME_PRESETS[branch.taxRegime].splitCgstSgst) {
-        const half =
-          Math.round((order.taxAmount / 2 + Number.EPSILON) * 100) / 100;
-        totalRows.push(['CGST (incl.)', money(half)]);
-        totalRows.push(['SGST (incl.)', money(order.taxAmount - half)]);
-      } else {
-        totalRows.push([`${taxLabel} (incl.)`, money(order.taxAmount)]);
-      }
-    }
+  totalRows.push(['Subtotal', money(order.subtotal)]);
+  if (order.discountAmount > 0) {
+    totalRows.push([
+      order.discountPercent && order.discountPercent > 0
+        ? `Discount (${Number(order.discountPercent)}%)`
+        : 'Discount',
+      `- ${money(order.discountAmount)}`,
+    ]);
   }
   if (order.loyaltyDiscountAmount > 0) {
     totalRows.push([
@@ -206,14 +174,8 @@ export function buildReceiptHtml({
       `- ${money(order.loyaltyDiscountAmount)}`,
     ]);
   }
-  if ((order.deliveryFee ?? 0) > 0) {
-    totalRows.push(['Delivery', money(order.deliveryFee ?? 0)]);
-  }
   if ((order.serviceChargeAmount ?? 0) > 0) {
     totalRows.push(['Service charge', money(order.serviceChargeAmount ?? 0)]);
-  }
-  if (order.tipAmount > 0) {
-    totalRows.push(['Tip', money(order.tipAmount)]);
   }
 
   const paymentRows = order.payments.flatMap((p) => {

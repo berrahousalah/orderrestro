@@ -18,7 +18,6 @@ import { EmailModule } from './modules/email/email.module';
 import { TablesModule } from './modules/tables/tables.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { KdsModule } from './modules/kds/kds.module';
-import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { RestaurantsModule } from './modules/restaurants/restaurants.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { WaitlistModule } from './modules/waitlist/waitlist.module';
@@ -65,7 +64,6 @@ import { AiModule } from './ai/ai.module';
     EmailModule,
     OrdersModule,
     KdsModule,
-    DashboardModule,
     RestaurantsModule,
     ReservationsModule,
     WaitlistModule,

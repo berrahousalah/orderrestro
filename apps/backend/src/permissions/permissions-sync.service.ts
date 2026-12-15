@@ -33,6 +33,8 @@ const GRANT_WHEN_CREATED: Record<string, string[]> = {
   'nfc.manage': ['RESTAURANT_MANAGER'],
   'menu.price': ['RESTAURANT_MANAGER'],
   'table.session': ['RESTAURANT_MANAGER', 'CASHIER', 'WAITER'],
+  'pos.checkout': ['RESTAURANT_MANAGER', 'CASHIER'],
+  'waiter.access': ['RESTAURANT_MANAGER', 'CASHIER', 'WAITER'],
   'ratings.view': ['RESTAURANT_MANAGER'],
   'expenses.submit': ['CASHIER'],
 };

@@ -18,7 +18,6 @@ export interface NavBadges {
 
 // Unread notification entity -> the sidebar section that owns it.
 const ENTITY_TO_NAV: Record<string, string> = {
-  Order: "/orders",
   Reservation: "/reservations",
   Table: "/tables",
 };

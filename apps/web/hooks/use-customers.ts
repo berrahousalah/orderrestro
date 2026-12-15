@@ -21,6 +21,7 @@ export interface Customer {
   marketingOptOut?: boolean;
   loyaltyPoints: number;
   walletBalance: string;
+  debtBalance?: string;
   createdAt: string;
 }
 

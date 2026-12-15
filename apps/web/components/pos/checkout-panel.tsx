@@ -41,7 +41,7 @@ import { canPrintOnDevice } from "@/lib/device-print";
 import { openKotPrint, openReceiptPrint } from "@/lib/print";
 import { round2 } from "@/lib/pricing-preview";
 
-const METHODS: PaymentMethodDto[] = ["CASH", "CARD", "UPI", "OTHER"];
+const METHODS: PaymentMethodDto[] = ["CASH", "CARD", "UPI", "DEBT", "OTHER"];
 
 const KITCHEN_LABEL: Record<string, string> = {
   NEW: "Waiting for the kitchen",
@@ -66,6 +66,7 @@ export function CheckoutPanel({
   branchId,
   initialCustomer = null,
   customerLocked = false,
+  waiterMode = false,
   onDone,
   onAddItemsInPos,
 }: {
@@ -74,6 +75,8 @@ export function CheckoutPanel({
   initialCustomer?: Customer | null;
   /** Order was created already linked to this customer; picker is read-only. */
   customerLocked?: boolean;
+  /** Waiter mode: hides checkout/payment finalization controls. */
+  waiterMode?: boolean;
   onDone: () => void;
   /** Load this bill into the POS cart to add more items from the menu. */
   onAddItemsInPos?: (orderId: string) => void;
@@ -98,7 +101,7 @@ export function CheckoutPanel({
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodDto>(() => {
     try {
       const saved = localStorage.getItem("pos:lastPaymentMethod");
-      return saved === "CARD" || saved === "UPI" || saved === "OTHER" ? saved : "CASH";
+      return saved === "CARD" || saved === "UPI" || saved === "DEBT" || saved === "OTHER" ? saved : "CASH";
     } catch {
       return "CASH";
     }
@@ -115,7 +118,7 @@ export function CheckoutPanel({
   const [discountMode, setDiscountMode] = useState<"PERCENT" | "FLAT">("PERCENT");
   const [discountValue, setDiscountValue] = useState("0");
   const [discountReason, setDiscountReason] = useState("");
-  const [tipAmount, setTipAmount] = useState("0");
+  const [debtCustomerName, setDebtCustomerName] = useState("");
   const [pointsToRedeem, setPointsToRedeem] = useState("0");
   const [giftCardCode, setGiftCardCode] = useState("");
   const [giftCardBalance, setGiftCardBalance] = useState<number | null>(null);
@@ -137,6 +140,7 @@ export function CheckoutPanel({
   const { data: me } = useCurrentUser();
   const canEditRole = hasPermission(me?.user, "orders.edit");
   const canDiscount = hasPermission(me?.user, "discounts.apply");
+  const canCheckout = !waiterMode && hasPermission(me?.user, "pos.checkout");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [shareOrderId, setShareOrderId] = useState<string | null>(null);
@@ -185,11 +189,10 @@ export function CheckoutPanel({
       ...(discountMode === "PERCENT"
         ? { discountPercent: Math.min(Number(discountValue) || 0, 100) }
         : { discountFlat: Number(discountValue) || 0 }),
-      tipAmount: Number(tipAmount) || 0,
       loyaltyPointsToRedeem: Math.max(0, Math.floor(Number(pointsToRedeem) || 0)),
       couponCode: appliedCoupon || undefined,
     }),
-    [discountMode, discountValue, tipAmount, pointsToRedeem, appliedCoupon],
+    [discountMode, discountValue, pointsToRedeem, appliedCoupon],
   );
   const settled = useDebounced(adjustments);
   // Once any payment is on the bill the server fixes its figures and refuses
@@ -315,6 +318,9 @@ export function CheckoutPanel({
         : [];
     const dto = {
       customerId: customer?.id,
+      ...(method === "DEBT" && !customer && debtCustomerName.trim()
+        ? { debtCustomerName: debtCustomerName.trim() }
+        : {}),
       ...(locked ? {} : settled),
       ...(!locked && Number(discountValue) > 0 && discountReason.trim()
         ? { discountReason: discountReason.trim() }
@@ -550,7 +556,7 @@ export function CheckoutPanel({
       >
         <span>
           {t("Adjustments")}
-          {(Number(discountValue) > 0 || Number(tipAmount) > 0 || Number(pointsToRedeem) > 0 || appliedCoupon || giftCardBalance !== null) && (
+          {(Number(discountValue) > 0 || Number(pointsToRedeem) > 0 || appliedCoupon || giftCardBalance !== null) && (
             <span className="ml-2 text-xs font-normal text-muted-foreground">{t("in use")}</span>
           )}
         </span>
@@ -558,7 +564,7 @@ export function CheckoutPanel({
       </button>
       {(adjustmentsOpen || !simpleMode) && (
       <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="discount">{t("Discount")}</Label>
@@ -621,18 +627,6 @@ export function CheckoutPanel({
               onChange={(e) => setDiscountReason(e.target.value)}
             />
           )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tip">{t("Tip")}</Label>
-          <Input
-            id="tip"
-            type="number"
-            min="0"
-            className="h-11"
-            value={tipAmount}
-            disabled={locked}
-            onChange={(e) => setTipAmount(e.target.value)}
-          />
         </div>
       </div>
 
@@ -727,14 +721,32 @@ export function CheckoutPanel({
         />
       ) : (
         <>
-          {remainingDue > 0 && (
+          {canCheckout && remainingDue > 0 && (
             <div className="flex flex-col gap-2">
               <Label>{t("Payment method")}</Label>
               <PaymentMethodButtons methods={methods} value={method} onChange={setMethod} labelOverrides={{ UPI: qrLabel }} />
             </div>
           )}
 
-          {remainingDue > 0 && (
+          {canCheckout && method === "DEBT" && remainingDue > 0 && !customer && (
+            <div className="flex flex-col gap-1.5 rounded-xl border border-warning/40 bg-warning/10 p-3">
+              <Label htmlFor="debt-customer-name" className="text-xs font-medium text-foreground">
+                {t("Customer name (اسم الزبون)")} *
+              </Label>
+              <Input
+                id="debt-customer-name"
+                className="h-10 bg-background"
+                placeholder={t("Enter customer name or select above…")}
+                value={debtCustomerName}
+                onChange={(e) => setDebtCustomerName(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {t("Required for Debt (الدين) — amount will be recorded under this customer.")}
+              </p>
+            </div>
+          )}
+
+          {canCheckout && remainingDue > 0 && (
             <div className="flex flex-col gap-2">
               <Label htmlFor="amount">{method === "CASH" ? t("Cash received") : t("Amount to pay now")}</Label>
               <Input
@@ -760,7 +772,7 @@ export function CheckoutPanel({
             </div>
           )}
 
-          {method === "UPI" && remainingDue > 0 && (
+          {canCheckout && method === "UPI" && remainingDue > 0 && (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4">
               {upiUri ? (
                 <>
@@ -776,7 +788,7 @@ export function CheckoutPanel({
             </div>
           )}
 
-          {remainingDue > 0 && <OnlinePayment orderId={order.id} branchId={branchId} />}
+          {canCheckout && remainingDue > 0 && <OnlinePayment orderId={order.id} branchId={branchId} />}
 
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
             <Label htmlFor="split" className="text-xs text-muted-foreground">
@@ -846,23 +858,34 @@ export function CheckoutPanel({
             {phone ? t("Print bill / Save PDF") : t("Print bill")}
           </Button>
         )}
-        <Button
-          className="h-12 w-full text-base"
-          disabled={
-            checkout.isPending || !bill || repricing || billQuery.isFetching || !plan.valid
-          }
-          onClick={handleCheckout}
-        >
-          {checkout.isPending
-            ? t("Processing…")
-            : plan.partial
-              ? partialLabel
-              : plan.change > 0
-                ? t("Complete payment · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
-                : bill
-                  ? t("Complete payment · {formatCurrency}", { formatCurrency: fmt.currency(bill.totalDue) })
-                  : t("Complete payment")}
-        </Button>
+        {canCheckout ? (
+          <Button
+            className="h-12 w-full text-base"
+            disabled={
+              checkout.isPending ||
+              !bill ||
+              repricing ||
+              billQuery.isFetching ||
+              !plan.valid ||
+              (method === "DEBT" && !customer && !debtCustomerName.trim())
+            }
+            onClick={handleCheckout}
+          >
+            {checkout.isPending
+              ? t("Processing…")
+              : plan.partial
+                ? partialLabel
+                : plan.change > 0
+                  ? t("Complete payment · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
+                  : bill
+                    ? t("Complete payment · {formatCurrency}", { formatCurrency: fmt.currency(bill.totalDue) })
+                    : t("Complete payment")}
+          </Button>
+        ) : (
+          <p role="status" className="rounded-lg bg-secondary/70 px-3 py-2.5 text-center text-xs font-medium text-muted-foreground">
+            {t("Waiter mode — hand over to cashier to complete payment.")}
+          </p>
+        )}
       </div>
       <BillShareDialog
         orderId={shareOrderId ?? ""}
@@ -908,7 +931,6 @@ function BillSummary({
             accent
           />
         )}
-        <Row label={t("Tax (included)")} value={fmt.currency(bill.taxAmount)} muted />
         {bill.loyaltyDiscountAmount > 0 && (
           <Row
             label={t("Loyalty ({loyaltyPointsRedeemed} pts)", { loyaltyPointsRedeemed: bill.loyaltyPointsRedeemed })}
@@ -917,7 +939,6 @@ function BillSummary({
           />
         )}
         {bill.serviceChargeAmount > 0 && <Row label={t("Service charge")} value={fmt.currency(bill.serviceChargeAmount)} />}
-        {bill.tipAmount > 0 && <Row label={t("Tip")} value={fmt.currency(bill.tipAmount)} />}
         {bill.deliveryFee > 0 && <Row label={t("Delivery fee")} value={fmt.currency(bill.deliveryFee)} />}
       </dl>
       <div className="mt-2 flex items-center justify-between border-t border-border pt-2">

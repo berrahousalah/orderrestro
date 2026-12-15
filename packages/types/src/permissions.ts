@@ -6,6 +6,8 @@
 
 export const PERMISSIONS = [
   { key: "sales.view", label: "View Sales", category: "Sales" },
+  { key: "pos.checkout", label: "Finalize POS Payments & Checkout", category: "Sales" },
+  { key: "waiter.access", label: "Access Waiter View (no checkout)", category: "Sales" },
   { key: "dashboard.sales.view", label: "View Dashboard Revenue & Sales Reports", category: "Sales" },
   { key: "orders.create", label: "Create Orders", category: "Orders" },
   { key: "orders.edit", label: "Edit Orders", category: "Orders" },
@@ -116,7 +118,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
   OWNER: PERMISSIONS.map((p) => p.key),
   ADMINISTRATOR: PERMISSIONS.map((p) => p.key),
   RESTAURANT_MANAGER: [
-    "sales.view", "orders.create", "orders.edit", "orders.cancel", "orders.accept",
+    "sales.view", "pos.checkout", "waiter.access", "orders.create", "orders.edit", "orders.cancel", "orders.accept",
     "discounts.apply", "discounts.unlimited", "bills.print", "tables.manage", "tables.view", "menu.manage", "menu.view",
     "inventory.manage", "reports.access", "kds.manage",
     "reservations.manage", "customers.manage", "refunds.process",
@@ -124,13 +126,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
     "menu.price", "table.session", "ratings.view", "nfc.manage",
   ],
   CASHIER: [
-    "table.session", "orders.create", "orders.edit", "orders.accept", "bills.print", "discounts.apply",
+    "table.session", "pos.checkout", "waiter.access", "orders.create", "orders.edit", "orders.accept", "bills.print", "discounts.apply",
     "sales.view", "customers.manage", "dashboard.sales.view",
     "menu.view", "tables.view", "expenses.submit",
   ],
-  // Waiters read the menu and floor plan and run orders; they cannot edit
-  // either, and have no revenue access.
-  WAITER: ["table.session", "orders.create", "orders.edit", "orders.accept", "tables.view", "menu.view", "bills.print"],
+  // Waiters read the menu and floor plan and run orders; they cannot finalize payments.
+  WAITER: ["table.session", "waiter.access", "orders.create", "orders.edit", "orders.accept", "tables.view", "menu.view", "bills.print"],
   KITCHEN_STAFF: ["kds.manage", "orders.accept", "production.record", "production.post"],
   CHEF: ["kds.manage", "orders.accept", "menu.manage", "menu.view", "production.record", "production.post", "production.quality"],
   BARTENDER: ["orders.create", "orders.accept", "kds.manage", "menu.view", "tables.view"],

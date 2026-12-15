@@ -5,7 +5,6 @@ import {
   STAFF_ROLES,
   type StaffRole,
 } from '@nodedr-restaurant/types';
-import { DashboardController } from '../../modules/dashboard/dashboard.controller';
 import { MenuController } from '../../modules/menu/menu.controller';
 import { TablesController } from '../../modules/tables/tables.controller';
 import { PermissionsGuard } from './permissions.guard';
@@ -41,42 +40,6 @@ function allowed(
     throw e;
   }
 }
-
-describe('dashboard sales policy', () => {
-  const sales = ['ACCOUNTANT', 'ADMINISTRATOR', 'CASHIER', 'OWNER'];
-
-  it.each(['getSummary', 'getTrends'])(
-    '%s is open only to owner/admin/accountant/cashier by default',
-    (method) => {
-      const ok = STAFF_ROLES.filter((r) =>
-        allowed(r, DashboardController, method),
-      );
-      expect([...ok].sort()).toEqual(sales);
-    },
-  );
-
-  it.each([
-    'WAITER',
-    'KITCHEN_STAFF',
-    'CHEF',
-    'BARTENDER',
-    'DELIVERY_STAFF',
-    'INVENTORY_MANAGER',
-    'RESTAURANT_MANAGER',
-  ])('%s cannot read revenue or trends', (role) => {
-    expect(allowed(role, DashboardController, 'getSummary')).toBe(false);
-    expect(allowed(role, DashboardController, 'getTrends')).toBe(false);
-  });
-
-  it('sales.view alone does not unlock the dashboard', () => {
-    expect(allowed(['sales.view'], DashboardController, 'getSummary')).toBe(
-      false,
-    );
-    expect(
-      allowed(['dashboard.sales.view'], DashboardController, 'getSummary'),
-    ).toBe(true);
-  });
-});
 
 describe('waiter menu and tables access', () => {
   it('can read categories, items, floors and table requests', () => {

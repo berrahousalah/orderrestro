@@ -530,7 +530,7 @@ export class OrdersController {
     return this.ordersService.previewBill(branchId, id, adj);
   }
 
-  @Auth('bills.print')
+  @Auth('pos.checkout')
   @Post(':id/checkout')
   @UsePipes(new ZodValidationPipe(checkoutSchema))
   async checkout(

@@ -190,7 +190,7 @@ function GeneralSettingsForm({
   const [name, setName] = useState(restaurant.name);
   const [legalName, setLegalName] = useState(restaurant.legalName ?? "");
   const [logoUrl, setLogoUrl] = useState<string | null>(restaurant.logoUrl);
-  const [currency, setCurrency] = useState(restaurant.currency);
+  const [currency] = useState("DA");
   const [timezone, setTimezone] = useState(restaurant.timezone);
   const [upiVpa, setUpiVpa] = useState(restaurant.upiVpa ?? "");
   const [upiPayeeName, setUpiPayeeName] = useState(restaurant.upiPayeeName ?? "");
@@ -371,17 +371,7 @@ function GeneralSettingsForm({
             <Label htmlFor="r-legal">{t("Legal name")}</Label>
             <Input id="r-legal" value={legalName} onChange={(e) => setLegalName(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="r-currency">{t("Currency")}</Label>
-              <Input
-                id="r-currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-                maxLength={3}
-                required
-              />
-            </div>
+          <div className="grid grid-cols-1 gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="r-timezone">{t("Timezone")}</Label>
               <Input id="r-timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} required />
@@ -658,53 +648,10 @@ function GeneralSettingsForm({
             <Label htmlFor="b-address">{t("Address")}</Label>
             <Input id="b-address" value={address} onChange={(e) => setAddress(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="b-phone">{t("Phone")}</Label>
-              <Input id="b-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="b-gst">{t("GST number (legacy)")}</Label>
-              <Input id="b-gst" value={gstNumber} onChange={(e) => setGstNumber(e.target.value)} />
-            </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="b-phone">{t("Phone")}</Label>
+            <Input id="b-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
-
-          <div className="flex flex-col gap-2 border-t border-border pt-4">
-            <h3 className="text-sm font-medium text-foreground">{t("Tax")}</h3>
-            <p className="text-xs text-muted-foreground">
-              {t("Picks how menu prices and receipts handle tax for this branch.")}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="b-tax-regime">{t("Region / regime")}</Label>
-              <Select value={taxRegime} onValueChange={onRegimeChange}>
-                <SelectTrigger id="b-tax-regime">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TAX_REGIMES.map((regime) => (
-                    <SelectItem key={regime} value={regime}>
-                      {TAX_REGIME_PRESETS[regime].displayName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="b-tax-mode">{t("Menu prices are")}</Label>
-              <Select value={taxMode} onValueChange={(v) => setTaxMode(v as TaxMode)}>
-                <SelectTrigger id="b-tax-mode">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="INCLUSIVE">{t("Tax-inclusive")}</SelectItem>
-                  <SelectItem value="EXCLUSIVE">{t("Tax-exclusive (tax added at checkout)")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">{t("{exampleRates} — set the exact rate per menu item under Menu.", { exampleRates: preset.exampleRates })}</p>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="b-country">{t("Country code")}</Label>

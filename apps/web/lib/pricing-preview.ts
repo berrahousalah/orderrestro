@@ -15,12 +15,11 @@ export function round2(value: number): number {
  */
 export function toInclusivePrice(
   rawPrice: number,
-  taxRatePercent: number,
-  taxMode: "INCLUSIVE" | "EXCLUSIVE",
+  _taxRatePercent: number,
+  _taxMode: "INCLUSIVE" | "EXCLUSIVE",
 ): number {
-  if (taxMode === "EXCLUSIVE" && taxRatePercent > 0) {
-    return round2(rawPrice * (1 + taxRatePercent / 100));
-  }
+  void _taxRatePercent;
+  void _taxMode;
   return round2(rawPrice);
 }
 

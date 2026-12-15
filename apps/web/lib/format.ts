@@ -2,17 +2,17 @@ import type { IngredientUnit, StaffRole } from "@nodedr-restaurant/types";
 
 export function formatCurrency(
   value: number | string,
-  currency?: string,
+  _currency = "DA",
   locale?: string,
 ): string {
-  // While settings load, never label a payment with another restaurant's currency.
-  if (!currency || !/^[a-z]{3}$/i.test(currency)) return "—";
+  void _currency;
   const amount = typeof value === "string" ? Number(value) : value;
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(safe);
+  return `${formatted} DA`;
 }
 
 const ROLE_LABELS = {
